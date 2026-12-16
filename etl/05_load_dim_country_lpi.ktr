@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>05_load_dim_country_lpi</name>
+    <description>Extract World Bank LPI (2014, 2016, 2018) + Metadata Country, filter aggregates, normalize years, and load dim_country_lpi</description>
+    <extended_description/>
+    <trans_version>1.0</trans_version>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters>
+      <parameter><name>DW_HOST</name><default_value>localhost</default_value><description>PostgreSQL host</description></parameter>
+      <parameter><name>DW_PORT</name><default_value>5432</default_value><description>PostgreSQL port</description></parameter>
+      <parameter><name>DW_DB</name><default_value>dwbi_logistics</default_value><description>PostgreSQL database</description></parameter>
+      <parameter><name>DW_USER</name><default_value>admin</default_value><description>PostgreSQL username</description></parameter>
+      <parameter><name>DW_PASSWORD</name><default_value/><description>PostgreSQL password</description></parameter>
+    </parameters>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <dependencies/>
+    <partitionschemas/>
+    <slaveservers/>
+    <clusterschemas/>
+    <created_user>-</created_user>
+    <created_date>2026/12/16 16:45:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/12/16 16:45:00.000</modified_date>
+  </info>
+  <notepads/>
+  <connection>
+    <name>DW_POSTGRES</name>
+    <server>${DW_HOST}</server>
+    <type>POSTGRESQL</type>
+    <access>Native</access>
+    <database>${DW_DB}</database>
+    <port>${DW_PORT}</port>
+    <username>${DW_USER}</username>
+    <password>${DW_PASSWORD}</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DW_PORT}</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>Text File Input - WB LPI</from><to>Select LPI Core Columns</to><enabled>Y</enabled></hop>
+    <hop><from>CSV Input - WB Metadata Country</from><to>Lookup WB Region &amp; Income</to><enabled>Y</enabled></hop>
+    <hop><from>Select LPI Core Columns</from><to>Lookup WB Region &amp; Income</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup WB Region &amp; Income</from><to>Filter Non-Aggregates</to><enabled>Y</enabled></hop>
+    <hop><from>Filter Non-Aggregates</from><to>Apply Year Fallback</to><enabled>Y</enabled></hop>
+    <hop><from>Apply Year Fallback</from><to>Normalize LPI Years</to><enabled>Y</enabled></hop>
+    <hop><from>Normalize LPI Years</from><to>Filter Valid LPI Score</to><enabled>Y</enabled></hop>
+    <hop><from>Filter Valid LPI Score</from><to>Compute LPI Tier</to><enabled>Y</enabled></hop>
+    <hop><from>Compute LPI Tier</from><to>Insert / Update dim_country_lpi</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Text File Input - WB LPI</name>
+    <type>TextFileInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <accept_filenames>N</accept_filenames>
+    <passing_through_fields>N</passing_through_fields>
+    <accept_field/>
+    <accept_stepname/>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <enclosure_breaks>N</enclosure_breaks>
+    <escapechar/>
+    <header>Y</header>
+    <nr_headerlines>5</nr_headerlines>
+    <footer>N</footer>
+    <nr_footerlines>1</nr_footerlines>
+    <line_wrapped>N</line_wrapped>
+    <nr_wraps>1</nr_wraps>
+    <layout_paged>N</layout_paged>
+    <nr_lines_per_page>80</nr_lines_per_page>
+    <nr_lines_doc_header>0</nr_lines_doc_header>
+    <noempty>Y</noempty>
+    <include>N</include>
+    <include_field/>
+    <rownum>N</rownum>
+    <rownumByFile>N</rownumByFile>
+    <rownum_field/>
+    <format>mixed</format>
+    <encoding>UTF-8</encoding>
+    <file>
+      <name>${Internal.Transformation.Filename.Directory}/../Dataset/API_LP.LPI.OVRL.XQ_DS2_en_csv_v2_257084/API_LP.LPI.OVRL.XQ_DS2_en_csv_v2_257084.csv</name>
+      <filemask/>
+      <exclude_filemask/>
+      <file_required>Y</file_required>
+      <include_subfolders>N</include_subfolders>
+      <type>CSV</type>
+      <compression>None</compression>
+    </file>
+    <fields>
+      <field><name>country_name_en</name><type>String</type><length>100</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat></field>
+      <field><name>country_iso3</name><type>String</type><length>3</length><precision>-1</precision><trim_type>both</trim_type><repeat>N</repeat></field>
+      <field><name>indicator_name</name><type>String</type><length>100</length><precision>-1</precision><trim_type>none</trim_type><repeat>N</repeat></field>
+      <field><name>indicator_code</name><type>String</type><length>30</length><precision>-1</precision><trim_type>none</trim_type><repeat>N</repeat></field>
+      <field><name>y1960</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1961</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1962</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1963</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1964</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1965</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1966</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1967</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1968</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1969</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1970</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1971</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1972</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1973</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1974</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1975</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1976</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1977</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1978</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1979</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1980</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1981</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1982</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1983</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1984</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1985</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1986</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1987</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1988</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1989</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1990</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1991</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1992</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1993</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1994</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1995</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1996</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1997</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1998</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y1999</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2000</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2001</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2002</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2003</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2004</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2005</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2006</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2007</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2008</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2009</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2010</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2011</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2012</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>y2013</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>raw_2014</name><type>Number</type><length>10</length><precision>6</precision><trim_type>both</trim_type><repeat>N</repeat></field>
+      <field><name>y2015</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>raw_2016</name><type>Number</type><length>10</length><precision>6</precision><trim_type>both</trim_type><repeat>N</repeat></field>
+      <field><name>y2017</name><type>String</type><length>20</length><precision>-1</precision><repeat>N</repeat></field>
+      <field><name>raw_2018</name><type>Number</type><length>10</length><precision>6</precision><trim_type>both</trim_type><repeat>N</repeat></field>
+    </fields>
+    <GUI><xloc>96</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Select LPI Core Columns</name>
+    <type>SelectValues</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>country_iso3</name></field>
+      <field><name>country_name_en</name></field>
+      <field><name>raw_2014</name></field>
+      <field><name>raw_2016</name></field>
+      <field><name>raw_2018</name></field>
+      <select_unspecified>N</select_unspecified>
+    </fields>
+    <GUI><xloc>256</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>CSV Input - WB Metadata Country</name>
+    <type>CsvInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <filename>${Internal.Transformation.Filename.Directory}/../Dataset/API_LP.LPI.OVRL.XQ_DS2_en_csv_v2_257084/Metadata_Country_API_LP.LPI.OVRL.XQ_DS2_en_csv_v2_257084.csv</filename>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <header>Y</header>
+    <buffer_size>50000</buffer_size>
+    <lazy_conversion>N</lazy_conversion>
+    <add_filename_result>N</add_filename_result>
+    <parallel>N</parallel>
+    <newline_possible>Y</newline_possible>
+    <format>mixed</format>
+    <encoding>UTF-8</encoding>
+    <fields>
+      <field><name>Country Code</name><type>String</type><length>3</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>Region</name><type>String</type><length>80</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>IncomeGroup</name><type>String</type><length>50</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>SpecialNotes</name><type>String</type><length>2000</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>TableName</name><type>String</type><length>100</length><precision>-1</precision><trim_type>both</trim_type></field>
+    </fields>
+    <GUI><xloc>416</xloc><yloc>240</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Lookup WB Region &amp; Income</name>
+    <type>StreamLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <from>CSV Input - WB Metadata Country</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>Y</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key><name>country_iso3</name><field>Country Code</field></key>
+      <value><name>Region</name><rename>wb_region</rename><default/><type>String</type></value>
+      <value><name>IncomeGroup</name><rename>income_group</rename><default>Unknown</default><type>String</type></value>
+    </lookup>
+    <GUI><xloc>416</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Filter Non-Aggregates</name>
+    <type>FilterRows</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <send_true_to/>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>wb_region</leftvalue>
+        <function>IS NOT NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <GUI><xloc>576</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Apply Year Fallback</name>
+    <type>ScriptValueMod</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>
+var lpi_2014 = (raw_2014 != null) ? raw_2014 : ((raw_2016 != null) ? raw_2016 : raw_2018);
+var lpi_2016 = (raw_2016 != null) ? raw_2016 : ((raw_2014 != null) ? raw_2014 : raw_2018);
+var lpi_2018 = (raw_2018 != null) ? raw_2018 : ((raw_2016 != null) ? raw_2016 : raw_2014);
+        </jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field><name>lpi_2014</name><rename>lpi_2014</rename><type>Number</type><length>10</length><precision>6</precision><replace>N</replace></field>
+      <field><name>lpi_2016</name><rename>lpi_2016</rename><type>Number</type><length>10</length><precision>6</precision><replace>N</replace></field>
+      <field><name>lpi_2018</name><rename>lpi_2018</rename><type>Number</type><length>10</length><precision>6</precision><replace>N</replace></field>
+    </fields>
+    <GUI><xloc>720</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Normalize LPI Years</name>
+    <type>Normaliser</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <typefield>lpi_year</typefield>
+    <fields>
+      <field><name>lpi_2014</name><value>2014</value><norm>lpi_overall</norm></field>
+      <field><name>lpi_2016</name><value>2016</value><norm>lpi_overall</norm></field>
+      <field><name>lpi_2018</name><value>2018</value><norm>lpi_overall</norm></field>
+    </fields>
+    <GUI><xloc>864</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Filter Valid LPI Score</name>
+    <type>FilterRows</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <send_true_to/>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>lpi_overall</leftvalue>
+        <function>IS NOT NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <GUI><xloc>1008</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Compute LPI Tier</name>
+    <type>ScriptValueMod</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>
+var lpi_year_int = parseInt(lpi_year, 10);
+var lpi_score_rounded = Math.round(lpi_overall * 100.0) / 100.0;
+var lpi_tier = "Low";
+if (lpi_overall >= 3.50) {
+  lpi_tier = "High";
+} else if (lpi_overall >= 2.75) {
+  lpi_tier = "Medium";
+}
+var income_clean = (income_group == null || trim(String(income_group)) == "") ? "Unknown" : trim(String(income_group));
+        </jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field><name>lpi_year_int</name><rename>lpi_year_int</rename><type>Integer</type><length>5</length><precision>0</precision><replace>N</replace></field>
+      <field><name>lpi_score_rounded</name><rename>lpi_score_rounded</rename><type>Number</type><length>6</length><precision>2</precision><replace>N</replace></field>
+      <field><name>lpi_tier</name><rename>lpi_tier</rename><type>String</type><length>20</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>income_clean</name><rename>income_clean</rename><type>String</type><length>50</length><precision>-1</precision><replace>N</replace></field>
+    </fields>
+    <GUI><xloc>1152</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Insert / Update dim_country_lpi</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_POSTGRES</connection>
+    <commit>500</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dw_logistics</schema>
+      <table>dim_country_lpi</table>
+      <key><name>country_iso3</name><field>country_iso3</field><condition>=</condition><name2/></key>
+      <key><name>lpi_year_int</name><field>lpi_year</field><condition>=</condition><name2/></key>
+      <value><name>country_iso3</name><rename>country_iso3</rename><update>N</update></value>
+      <value><name>country_name_en</name><rename>country_name_en</rename><update>Y</update></value>
+      <value><name>wb_region</name><rename>wb_region</rename><update>Y</update></value>
+      <value><name>income_group</name><rename>income_clean</rename><update>Y</update></value>
+      <value><name>lpi_year</name><rename>lpi_year_int</rename><update>N</update></value>
+      <value><name>lpi_overall</name><rename>lpi_score_rounded</rename><update>Y</update></value>
+      <value><name>lpi_tier</name><rename>lpi_tier</rename><update>Y</update></value>
+    </lookup>
+    <GUI><xloc>1312</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+</transformation>

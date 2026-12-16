@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>06_load_fact_order_shipment</name>
+    <description>Load fact_order_shipment with surrogate keys from all 6 dimensions and calculated internal-process measures</description>
+    <extended_description/>
+    <trans_version>1.0</trans_version>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters>
+      <parameter><name>DW_HOST</name><default_value>localhost</default_value><description>PostgreSQL host</description></parameter>
+      <parameter><name>DW_PORT</name><default_value>5432</default_value><description>PostgreSQL port</description></parameter>
+      <parameter><name>DW_DB</name><default_value>dwbi_logistics</default_value><description>PostgreSQL database</description></parameter>
+      <parameter><name>DW_USER</name><default_value>admin</default_value><description>PostgreSQL username</description></parameter>
+      <parameter><name>DW_PASSWORD</name><default_value/><description>PostgreSQL password</description></parameter>
+    </parameters>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <dependencies/>
+    <partitionschemas/>
+    <slaveservers/>
+    <clusterschemas/>
+    <created_user>-</created_user>
+    <created_date>2026/12/16 16:45:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/12/16 16:45:00.000</modified_date>
+  </info>
+  <notepads/>
+  <connection>
+    <name>DW_POSTGRES</name>
+    <server>${DW_HOST}</server>
+    <type>POSTGRESQL</type>
+    <access>Native</access>
+    <database>${DW_DB}</database>
+    <port>${DW_PORT}</port>
+    <username>${DW_USER}</username>
+    <password>${DW_PASSWORD}</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DW_PORT}</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>CSV Input - DataCo</from><to>Select &amp; Rename Fact Fields</to><enabled>Y</enabled></hop>
+    <hop><from>Select &amp; Rename Fact Fields</from><to>Derive Dates &amp; KPI Measures</to><enabled>Y</enabled></hop>
+    <hop><from>Derive Dates &amp; KPI Measures</from><to>Lookup customer_sk</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup customer_sk</from><to>Lookup product_sk</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup product_sk</from><to>Lookup location_sk</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup location_sk</from><to>Lookup shipping_sk</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup shipping_sk</from><to>Lookup lpi_sk</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup lpi_sk</from><to>Insert / Update fact_order_shipment</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>CSV Input - DataCo</name>
+    <type>CsvInput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <filename>${Internal.Transformation.Filename.Directory}/../docs/DataCoSupplyChainDataset.csv</filename>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <header>Y</header>
+    <buffer_size>50000</buffer_size>
+    <lazy_conversion>N</lazy_conversion>
+    <add_filename_result>N</add_filename_result>
+    <parallel>N</parallel>
+    <newline_possible>N</newline_possible>
+    <format>mixed</format>
+    <encoding>ISO-8859-1</encoding>
+    <fields>
+      <field><name>Type</name><type>String</type><length>20</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Days for shipping (real)</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Days for shipment (scheduled)</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Benefit per order</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Sales per customer</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Delivery Status</name><type>String</type><length>30</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Late_delivery_risk</name><type>Integer</type><length>5</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Category Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Category Name</name><type>String</type><length>100</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer City</name><type>String</type><length>100</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Country</name><type>String</type><length>80</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Email</name><type>String</type><length>50</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Fname</name><type>String</type><length>80</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Lname</name><type>String</type><length>80</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Password</name><type>String</type><length>50</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Segment</name><type>String</type><length>30</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer State</name><type>String</type><length>50</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Street</name><type>String</type><length>150</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Zipcode</name><type>String</type><length>20</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Department Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Department Name</name><type>String</type><length>100</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Latitude</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Longitude</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Market</name><type>String</type><length>50</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Order City</name><type>String</type><length>120</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Order Country</name><type>String</type><length>100</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Order Customer Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>order date (DateOrders)</name><type>String</type><length>30</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Order Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Order Item Cardprod Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Order Item Discount</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Order Item Discount Rate</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Order Item Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Order Item Product Price</name><type>Number</type><length>15</length><precision>2</precision><trim_type>none</trim_type></field>
+      <field><name>Order Item Profit Ratio</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Order Item Quantity</name><type>Integer</type><length>5</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Sales</name><type>Number</type><length>15</length><precision>2</precision><trim_type>none</trim_type></field>
+      <field><name>Order Item Total</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Order Profit Per Order</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Order Region</name><type>String</type><length>80</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Order State</name><type>String</type><length>100</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Order Status</name><type>String</type><length>30</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Order Zipcode</name><type>String</type><length>20</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Product Card Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Product Category Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Product Description</name><type>String</type><length>255</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Product Image</name><type>String</type><length>255</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Product Name</name><type>String</type><length>200</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Product Price</name><type>Number</type><length>15</length><precision>2</precision><trim_type>none</trim_type></field>
+      <field><name>Product Status</name><type>Integer</type><length>5</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>shipping date (DateOrders)</name><type>String</type><length>30</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Shipping Mode</name><type>String</type><length>30</length><precision>-1</precision><trim_type>none</trim_type></field>
+    </fields>
+    <GUI><xloc>80</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Select &amp; Rename Fact Fields</name>
+    <type>SelectValues</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>Order Item Id</name><rename>order_item_id</rename></field>
+      <field><name>Order Id</name><rename>order_id</rename></field>
+      <field><name>Customer Id</name><rename>customer_id</rename></field>
+      <field><name>Product Card Id</name><rename>product_card_id</rename></field>
+      <field><name>Market</name><rename>market_raw</rename></field>
+      <field><name>Order Region</name><rename>order_region_raw</rename></field>
+      <field><name>Order Country</name><rename>order_country_es</rename></field>
+      <field><name>Order State</name><rename>order_state_raw</rename></field>
+      <field><name>Order City</name><rename>order_city_raw</rename></field>
+      <field><name>Shipping Mode</name><rename>shipping_mode</rename></field>
+      <field><name>Delivery Status</name><rename>delivery_status</rename></field>
+      <field><name>Order Status</name><rename>order_status</rename></field>
+      <field><name>Type</name><rename>payment_type</rename></field>
+      <field><name>order date (DateOrders)</name><rename>order_date_str</rename></field>
+      <field><name>shipping date (DateOrders)</name><rename>shipping_date_str</rename></field>
+      <field><name>Days for shipping (real)</name><rename>days_shipping_real</rename></field>
+      <field><name>Days for shipment (scheduled)</name><rename>days_shipment_scheduled</rename></field>
+      <field><name>Late_delivery_risk</name><rename>late_delivery_risk</rename></field>
+      <field><name>Order Item Quantity</name><rename>order_item_quantity</rename></field>
+      <field><name>Order Item Discount</name><rename>order_item_discount</rename></field>
+      <field><name>Order Item Discount Rate</name><rename>order_item_discount_rate</rename></field>
+      <field><name>Sales</name><rename>sales</rename></field>
+      <field><name>Order Item Total</name><rename>order_item_total</rename></field>
+      <field><name>Order Profit Per Order</name><rename>order_profit_per_order</rename></field>
+      <field><name>Order Item Profit Ratio</name><rename>order_item_profit_ratio</rename></field>
+      <select_unspecified>N</select_unspecified>
+    </fields>
+    <GUI><xloc>240</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Derive Dates &amp; KPI Measures</name>
+    <type>ScriptValueMod</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>
+function pad2(n) { return (n &lt; 10 ? "0" : "") + n; }
+function parseDateStr(s) {
+  var parts = trim(String(s)).split(" ");
+  var d = parts[0].split("/");
+  var t = parts[1].split(":");
+  var mo = parseInt(d[0], 10);
+  var dy = parseInt(d[1], 10);
+  var yr = parseInt(d[2], 10);
+  var hr = parseInt(t[0], 10);
+  return { key: parseInt("" + yr + pad2(mo) + pad2(dy), 10), year: yr, hour: hr };
+}
+
+var od = parseDateStr(order_date_str);
+var sd = parseDateStr(shipping_date_str);
+
+var order_date_key = od.key;
+var shipping_date_key = sd.key;
+var order_hour = od.hour;
+
+var target_lpi_year = 2016;
+if (od.year == 2015) target_lpi_year = 2014;
+else if (od.year == 2018) target_lpi_year = 2018;
+
+var market_clean = trim(String(market_raw));
+var order_region_clean = trim(String(order_region_raw)).replace(/\s+/g, " ");
+var order_state_clean = trim(String(order_state_raw));
+var order_city_clean = trim(String(order_city_raw));
+
+var delay_days = days_shipping_real - days_shipment_scheduled;
+var is_canceled = (delivery_status == "Shipping canceled") ? 1 : 0;
+var is_on_time = (delivery_status == "Advance shipping" || delivery_status == "Shipping on time") ? 1 : 0;
+var is_late = (delivery_status == "Late delivery") ? 1 : 0;
+        </jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field><name>order_date_key</name><rename>order_date_key</rename><type>Integer</type><length>10</length><precision>0</precision><replace>N</replace></field>
+      <field><name>shipping_date_key</name><rename>shipping_date_key</rename><type>Integer</type><length>10</length><precision>0</precision><replace>N</replace></field>
+      <field><name>order_hour</name><rename>order_hour</rename><type>Integer</type><length>5</length><precision>0</precision><replace>N</replace></field>
+      <field><name>target_lpi_year</name><rename>target_lpi_year</rename><type>Integer</type><length>5</length><precision>0</precision><replace>N</replace></field>
+      <field><name>market_clean</name><rename>market_clean</rename><type>String</type><length>50</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>order_region_clean</name><rename>order_region_clean</rename><type>String</type><length>80</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>order_state_clean</name><rename>order_state_clean</rename><type>String</type><length>100</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>order_city_clean</name><rename>order_city_clean</rename><type>String</type><length>120</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>delay_days</name><rename>delay_days</rename><type>Integer</type><length>5</length><precision>0</precision><replace>N</replace></field>
+      <field><name>is_canceled</name><rename>is_canceled</rename><type>Integer</type><length>2</length><precision>0</precision><replace>N</replace></field>
+      <field><name>is_on_time</name><rename>is_on_time</rename><type>Integer</type><length>2</length><precision>0</precision><replace>N</replace></field>
+      <field><name>is_late</name><rename>is_late</rename><type>Integer</type><length>2</length><precision>0</precision><replace>N</replace></field>
+    </fields>
+    <GUI><xloc>416</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Lookup customer_sk</name>
+    <type>DBLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_POSTGRES</connection>
+    <cache>Y</cache>
+    <cache_load_all>Y</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>dw_logistics</schema>
+      <table>dim_customer</table>
+      <key><name>customer_id</name><field>customer_id</field><condition>=</condition><name2/></key>
+      <value><name>customer_sk</name><rename>customer_sk</rename><default/><type>Integer</type></value>
+    </lookup>
+    <GUI><xloc>576</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Lookup product_sk</name>
+    <type>DBLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_POSTGRES</connection>
+    <cache>Y</cache>
+    <cache_load_all>Y</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>dw_logistics</schema>
+      <table>dim_product</table>
+      <key><name>product_card_id</name><field>product_card_id</field><condition>=</condition><name2/></key>
+      <value><name>product_sk</name><rename>product_sk</rename><default/><type>Integer</type></value>
+    </lookup>
+    <GUI><xloc>720</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Lookup location_sk</name>
+    <type>DBLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_POSTGRES</connection>
+    <cache>Y</cache>
+    <cache_load_all>Y</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>dw_logistics</schema>
+      <table>dim_location</table>
+      <key><name>market_clean</name><field>market</field><condition>=</condition><name2/></key>
+      <key><name>order_region_clean</name><field>order_region</field><condition>=</condition><name2/></key>
+      <key><name>order_country_es</name><field>order_country_es</field><condition>=</condition><name2/></key>
+      <key><name>order_state_clean</name><field>order_state</field><condition>=</condition><name2/></key>
+      <key><name>order_city_clean</name><field>order_city</field><condition>=</condition><name2/></key>
+      <value><name>location_sk</name><rename>location_sk</rename><default/><type>Integer</type></value>
+      <value><name>country_iso3</name><rename>country_iso3</rename><default>UNK</default><type>String</type></value>
+    </lookup>
+    <GUI><xloc>864</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Lookup shipping_sk</name>
+    <type>DBLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_POSTGRES</connection>
+    <cache>Y</cache>
+    <cache_load_all>Y</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>dw_logistics</schema>
+      <table>dim_shipping</table>
+      <key><name>shipping_mode</name><field>shipping_mode</field><condition>=</condition><name2/></key>
+      <key><name>delivery_status</name><field>delivery_status</field><condition>=</condition><name2/></key>
+      <key><name>order_status</name><field>order_status</field><condition>=</condition><name2/></key>
+      <key><name>payment_type</name><field>payment_type</field><condition>=</condition><name2/></key>
+      <value><name>shipping_sk</name><rename>shipping_sk</rename><default/><type>Integer</type></value>
+    </lookup>
+    <GUI><xloc>1008</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Lookup lpi_sk</name>
+    <type>DBLookup</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_POSTGRES</connection>
+    <cache>Y</cache>
+    <cache_load_all>Y</cache_load_all>
+    <cache_size>0</cache_size>
+    <lookup>
+      <schema>dw_logistics</schema>
+      <table>dim_country_lpi</table>
+      <key><name>country_iso3</name><field>country_iso3</field><condition>=</condition><name2/></key>
+      <key><name>target_lpi_year</name><field>lpi_year</field><condition>=</condition><name2/></key>
+      <value><name>lpi_sk</name><rename>lpi_sk</rename><default>0</default><type>Integer</type></value>
+    </lookup>
+    <GUI><xloc>1136</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Insert / Update fact_order_shipment</name>
+    <type>InsertUpdate</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_POSTGRES</connection>
+    <commit>5000</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dw_logistics</schema>
+      <table>fact_order_shipment</table>
+      <key><name>order_item_id</name><field>order_item_id</field><condition>=</condition><name2/></key>
+      <value><name>order_item_id</name><rename>order_item_id</rename><update>N</update></value>
+      <value><name>order_id</name><rename>order_id</rename><update>Y</update></value>
+      <value><name>order_date_key</name><rename>order_date_key</rename><update>Y</update></value>
+      <value><name>shipping_date_key</name><rename>shipping_date_key</rename><update>Y</update></value>
+      <value><name>customer_sk</name><rename>customer_sk</rename><update>Y</update></value>
+      <value><name>product_sk</name><rename>product_sk</rename><update>Y</update></value>
+      <value><name>location_sk</name><rename>location_sk</rename><update>Y</update></value>
+      <value><name>shipping_sk</name><rename>shipping_sk</rename><update>Y</update></value>
+      <value><name>lpi_sk</name><rename>lpi_sk</rename><update>Y</update></value>
+      <value><name>order_hour</name><rename>order_hour</rename><update>Y</update></value>
+      <value><name>days_shipping_real</name><rename>days_shipping_real</rename><update>Y</update></value>
+      <value><name>days_shipment_scheduled</name><rename>days_shipment_scheduled</rename><update>Y</update></value>
+      <value><name>delay_days</name><rename>delay_days</rename><update>Y</update></value>
+      <value><name>is_on_time</name><rename>is_on_time</rename><update>Y</update></value>
+      <value><name>is_late</name><rename>is_late</rename><update>Y</update></value>
+      <value><name>is_canceled</name><rename>is_canceled</rename><update>Y</update></value>
+      <value><name>late_delivery_risk</name><rename>late_delivery_risk</rename><update>Y</update></value>
+      <value><name>order_item_quantity</name><rename>order_item_quantity</rename><update>Y</update></value>
+      <value><name>order_item_discount</name><rename>order_item_discount</rename><update>Y</update></value>
+      <value><name>order_item_discount_rate</name><rename>order_item_discount_rate</rename><update>Y</update></value>
+      <value><name>sales</name><rename>sales</rename><update>Y</update></value>
+      <value><name>order_item_total</name><rename>order_item_total</rename><update>Y</update></value>
+      <value><name>order_profit_per_order</name><rename>order_profit_per_order</rename><update>Y</update></value>
+      <value><name>order_item_profit_ratio</name><rename>order_item_profit_ratio</rename><update>Y</update></value>
+    </lookup>
+    <GUI><xloc>1296</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+</transformation>

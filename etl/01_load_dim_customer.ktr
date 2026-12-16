@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>01_load_dim_customer</name>
+    <description>Extract, cleansing, and load dim_customer from DataCoSupplyChainDataset.csv</description>
+    <extended_description/>
+    <trans_version>1.0</trans_version>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters>
+      <parameter><name>DW_HOST</name><default_value>localhost</default_value><description>PostgreSQL host</description></parameter>
+      <parameter><name>DW_PORT</name><default_value>5432</default_value><description>PostgreSQL port</description></parameter>
+      <parameter><name>DW_DB</name><default_value>dwbi_logistics</default_value><description>PostgreSQL database</description></parameter>
+      <parameter><name>DW_USER</name><default_value>admin</default_value><description>PostgreSQL username</description></parameter>
+      <parameter><name>DW_PASSWORD</name><default_value/><description>PostgreSQL password</description></parameter>
+    </parameters>
+    <log>
+      <trans-log-table><connection/><schema/><table/><size_limit_lines/><interval/><timeout_days/></trans-log-table>
+    </log>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <shared_objects_file/>
+    <capture_step_performance>N</capture_step_performance>
+    <step_performance_capturing_delay>1000</step_performance_capturing_delay>
+    <step_performance_capturing_size_limit>100</step_performance_capturing_size_limit>
+    <dependencies/>
+    <partitionschemas/>
+    <slaveservers/>
+    <clusterschemas/>
+    <created_user>-</created_user>
+    <created_date>2026/12/16 16:45:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/12/16 16:45:00.000</modified_date>
+    <key_for_session_key/>
+    <is_key_private>N</is_key_private>
+  </info>
+  <notepads/>
+  <connection>
+    <name>DW_POSTGRES</name>
+    <server>${DW_HOST}</server>
+    <type>POSTGRESQL</type>
+    <access>Native</access>
+    <database>${DW_DB}</database>
+    <port>${DW_PORT}</port>
+    <username>${DW_USER}</username>
+    <password>${DW_PASSWORD}</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DW_PORT}</attribute></attribute>
+      <attribute><code>PRESERVE_ALL_WHITESPACE</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>CSV Input - DataCo</from><to>Select Customer Fields</to><enabled>Y</enabled></hop>
+    <hop><from>Select Customer Fields</from><to>Sort by customer_id</to><enabled>Y</enabled></hop>
+    <hop><from>Sort by customer_id</from><to>Unique Customer Id</to><enabled>Y</enabled></hop>
+    <hop><from>Unique Customer Id</from><to>Cleanse Customer Attributes</to><enabled>Y</enabled></hop>
+    <hop><from>Cleanse Customer Attributes</from><to>Insert / Update dim_customer</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>CSV Input - DataCo</name>
+    <type>CsvInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <filename>${Internal.Transformation.Filename.Directory}/../docs/DataCoSupplyChainDataset.csv</filename>
+    <filename_field/>
+    <rownum_field/>
+    <include_filename>N</include_filename>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <header>Y</header>
+    <buffer_size>50000</buffer_size>
+    <lazy_conversion>N</lazy_conversion>
+    <add_filename_result>N</add_filename_result>
+    <parallel>N</parallel>
+    <newline_possible>N</newline_possible>
+    <format>mixed</format>
+    <encoding>ISO-8859-1</encoding>
+    <fields>
+      <field><name>Type</name><type>String</type><length>20</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Days for shipping (real)</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Days for shipment (scheduled)</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Benefit per order</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Sales per customer</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Delivery Status</name><type>String</type><length>30</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Late_delivery_risk</name><type>Integer</type><length>5</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Category Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Category Name</name><type>String</type><length>100</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer City</name><type>String</type><length>100</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Country</name><type>String</type><length>80</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Email</name><type>String</type><length>50</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Fname</name><type>String</type><length>80</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Lname</name><type>String</type><length>80</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Password</name><type>String</type><length>50</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Segment</name><type>String</type><length>30</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer State</name><type>String</type><length>50</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Street</name><type>String</type><length>150</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Customer Zipcode</name><type>String</type><length>20</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Department Id</name><type>Integer</type><length>15</length><precision>0</precision><trim_type>none</trim_type></field>
+      <field><name>Department Name</name><type>String</type><length>100</length><precision>-1</precision><trim_type>none</trim_type></field>
+      <field><name>Latitude</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+      <field><name>Longitude</name><type>Number</type><length>15</length><precision>6</precision><trim_type>none</trim_type></field>
+    </fields>
+    <GUI><xloc>96</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Select Customer Fields</name>
+    <type>SelectValues</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>Customer Id</name><rename>customer_id</rename></field>
+      <field><name>Customer Fname</name><rename>cust_fname</rename></field>
+      <field><name>Customer Lname</name><rename>cust_lname</rename></field>
+      <field><name>Customer Segment</name><rename>customer_segment</rename></field>
+      <field><name>Customer City</name><rename>customer_city</rename></field>
+      <field><name>Customer State</name><rename>customer_state</rename></field>
+      <field><name>Customer Country</name><rename>cust_country_raw</rename></field>
+      <field><name>Customer Zipcode</name><rename>cust_zip_raw</rename></field>
+      <field><name>Latitude</name><rename>customer_latitude</rename></field>
+      <field><name>Longitude</name><rename>customer_longitude</rename></field>
+      <select_unspecified>N</select_unspecified>
+    </fields>
+    <GUI><xloc>256</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Sort by customer_id</name>
+    <type>SortRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <directory>%%java.io.tmpdir%%</directory>
+    <prefix>out</prefix>
+    <sort_size>100000</sort_size>
+    <free_memory/>
+    <compress>N</compress>
+    <compress_variable/>
+    <unique_rows>N</unique_rows>
+    <fields>
+      <field><name>customer_id</name><ascending>Y</ascending><case_sensitive>N</case_sensitive><collator_enabled>N</collator_enabled><collator_strength>0</collator_strength><presorted>N</presorted></field>
+    </fields>
+    <GUI><xloc>416</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Unique Customer Id</name>
+    <type>Unique</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <count_rows>N</count_rows>
+    <count_field/>
+    <reject_duplicate_row>N</reject_duplicate_row>
+    <error_description/>
+    <fields>
+      <field><name>customer_id</name><case_insensitive>N</case_insensitive></field>
+    </fields>
+    <GUI><xloc>576</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Cleanse Customer Attributes</name>
+    <type>ScriptValueMod</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>
+var fname = (cust_fname == null) ? "" : trim(String(cust_fname));
+var lname = (cust_lname == null) ? "" : trim(String(cust_lname));
+var customer_full_name = trim(fname + " " + lname);
+
+var ctry = (cust_country_raw == null) ? "" : trim(String(cust_country_raw));
+var customer_country = (ctry == "EE. UU.") ? "United States" : ctry;
+
+var zc = (cust_zip_raw == null) ? "" : trim(String(cust_zip_raw));
+var customer_zipcode = (zc == "") ? "UNKNOWN" : zc;
+
+var customer_city_clean = (customer_city == null) ? "" : trim(String(customer_city));
+var customer_state_clean = (customer_state == null) ? "" : trim(String(customer_state));
+        </jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field><name>customer_full_name</name><rename>customer_full_name</rename><type>String</type><length>150</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>customer_country</name><rename>customer_country</rename><type>String</type><length>80</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>customer_zipcode</name><rename>customer_zipcode</rename><type>String</type><length>20</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>customer_city_clean</name><rename>customer_city_clean</rename><type>String</type><length>100</length><precision>-1</precision><replace>N</replace></field>
+      <field><name>customer_state_clean</name><rename>customer_state_clean</rename><type>String</type><length>50</length><precision>-1</precision><replace>N</replace></field>
+    </fields>
+    <GUI><xloc>752</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Insert / Update dim_customer</name>
+    <type>InsertUpdate</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_POSTGRES</connection>
+    <commit>1000</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dw_logistics</schema>
+      <table>dim_customer</table>
+      <key>
+        <name>customer_id</name>
+        <field>customer_id</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value><name>customer_id</name><rename>customer_id</rename><update>N</update></value>
+      <value><name>customer_full_name</name><rename>customer_full_name</rename><update>Y</update></value>
+      <value><name>customer_segment</name><rename>customer_segment</rename><update>Y</update></value>
+      <value><name>customer_city</name><rename>customer_city_clean</rename><update>Y</update></value>
+      <value><name>customer_state</name><rename>customer_state_clean</rename><update>Y</update></value>
+      <value><name>customer_country</name><rename>customer_country</rename><update>Y</update></value>
+      <value><name>customer_zipcode</name><rename>customer_zipcode</rename><update>Y</update></value>
+      <value><name>customer_latitude</name><rename>customer_latitude</rename><update>Y</update></value>
+      <value><name>customer_longitude</name><rename>customer_longitude</rename><update>Y</update></value>
+    </lookup>
+    <GUI><xloc>944</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+</transformation>
