@@ -21,7 +21,36 @@ Sesuai `Panduan_Tugas_Besar_DWBI_2026.md`, perspektif BSC yang relevan untuk stu
 
 ---
 
-## 3. Aturan Metodologi & Unit Pengukuran (Level Order)
+## 3. Tujuan Bisnis, Operasional, dan Strategis Pembuatan 6 KPI
+
+Keenam KPI tidak disusun sebagai angka terpisah, melainkan sebagai **satu sistem kendali menyeluruh (*end-to-end*)** pada alur *order-to-delivery* agar manajemen dan tim logistik bisa menjawab 4 pertanyaan kritis: *seberapa andal layanan kita saat ini, di mana akar masalahnya, bagaimana mencegahnya sebelum terjadi, dan ke mana anggaran perbaikan harus diarahkan.*
+
+### A. Tiga Pilar Tujuan
+1. **Tujuan Bisnis (Manajemen & Tim Eksekutif):**
+   - Menjaga kepercayaan dan retensi pelanggan melalui janji waktu kirim yang realistis dan ditepati.
+   - Melindungi pendapatan serta margin dari kebocoran transaksi gagal dan *suspected fraud* (khususnya kanal `TRANSFER`).
+   - Memastikan alokasi anggaran perbaikan tepat sasaran dengan memisahkan masalah **internal** perusahaan vs kendala **eksternal** negara tujuan.
+2. **Tujuan Operasional (Tim Logistik, Gudang & Supply Chain):**
+   - Mengukur kecepatan siklus pemrosesan aktual (`lead time`) dan mendeteksi *bottleneck* spesifik pada tiap kelas layanan (`First Class`, `Second Class`, `Same Day`, `Standard Class`).
+   - Mengubah pola kerja dari **reaktif** (baru tahu terlambat setelah barang tiba) menjadi **proaktif** lewat *early warning* prediksi keterlambatan sebelum pengiriman dilepas.
+3. **Tujuan Analitik & Arsitektur DWBI:**
+   - Memanfaatkan Data Warehouse (Star Schema) untuk agregasi bersih di level Order tanpa *double-counting*.
+   - Membuktikan nilai tambah integrasi data eksternal (**World Bank LPI**) dan **Data Mining prediktif** untuk mendukung keputusan berbasis bukti nyata (*data-driven decision making*).
+
+### B. Pemetaan Tiap KPI ke Tujuan Bisnis & Keputusan Eksekutif
+
+| Kode | Fokus Pengukuran | Pertanyaan Bisnis yang Dijawab | Dampak & Keputusan Eksekutif yang Didorong |
+|---|---|---|---|
+| **KPI-1** | Keandalan pemenuhan janji (*OTD Rate*) | Berapa persen pesanan yang benar-benar sampai tepat/lebih cepat dari SLA? | Menetapkan prioritas perbaikan layanan; mengevaluasi kelayakan promosi & janji pengiriman ke pelanggan. |
+| **KPI-2** | Kecepatan siklus aktual (*Avg Lead Time*) | Berapa lama waktu nyata yang dibutuhkan operasional untuk mengirim pesanan? | Mengukur kapasitas pemrosesan gudang/kurir dan menjadi acuan efisiensi waktu kirim absolut. |
+| **KPI-3** | Akurasi komitmen SLA (*Schedule Variance*) | Apakah keterlambatan disebabkan operasional lambat atau SLA terlalu agresif? | Dasar **kalibrasi ulang SLA** `First Class` (1→2 hari) & `Second Class` (2→4 hari) serta evaluasi ulang tarif layanan premium. |
+| **KPI-4** | Kebocoran operasional & risiko fraud (*Cancellation Rate*) | Berapa porsi pesanan gagal kirim akibat pembatalan atau indikasi *fraud*? | Pengetatan verifikasi pembayaran & kontrol *anti-fraud* terfokus pada kanal **`TRANSFER`** (sumber 100% pembatalan & fraud). |
+| **KPI-5** | Deteksi dini proaktif (*Predictive Late Risk*) | Pesanan mana yang berisiko tinggi terlambat **sebelum** barang dikirim? | Implementasi *early warning system* untuk memprioritaskan *picking/packing* atau mengalihkan ekspedisi pada order berisiko tinggi. |
+| **KPI-6** | Isolasi faktor internal vs eksternal (*High-LPI OTD*) | Apakah keterlambatan dipicu buruknya logistik negara tujuan atau masalah internal? | Mencegah salah investasi: karena OTD negara LPI tinggi tetap 42,59%, anggaran difokuskan ke pembenahan **proses & SLA internal**, bukan sekadar mengganti koridor/mitra luar negeri. |
+
+---
+
+## 4. Aturan Metodologi & Unit Pengukuran (Level Order)
 
 - **Grain Tabel Fakta (`fact_order_shipment`):** **Order Item** (`180.519` baris) agar seluruh dimensi produk dan nilai finansial tidak kehilangan detail.
 - **Unit Evaluasi KPI Pengiriman (`vw_order_shipment`):** **Order** (`65.752` `order_id` unik; terdiri dari `62.897` order terkirim non-canceled dan `2.855` order `Shipping canceled`).
@@ -34,7 +63,7 @@ Sesuai `Panduan_Tugas_Besar_DWBI_2026.md`, perspektif BSC yang relevan untuk stu
 
 ---
 
-## 4. Ringkasan 6 KPI Proses Internal
+## 5. Ringkasan 6 KPI Proses Internal
 
 | Kode | Nama KPI | Rumus Singkat (Level Order) | Aktual Baseline | Target | Status Awal |
 |---|---|---|---:|---:|---|
@@ -47,7 +76,7 @@ Sesuai `Panduan_Tugas_Besar_DWBI_2026.md`, perspektif BSC yang relevan untuk stu
 
 ---
 
-## 5. Spesifikasi Detail Tiap KPI
+## 6. Spesifikasi Detail Tiap KPI
 
 ### KPI-1 — On-Time Delivery (OTD) Rate
 - **Tujuan Bisnis:** Mengukur persentase pengiriman yang berhasil sampai sebelum atau tepat pada jadwal SLA yang dijanjikan.

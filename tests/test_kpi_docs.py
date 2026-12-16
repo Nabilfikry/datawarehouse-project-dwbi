@@ -30,6 +30,8 @@ def test_dedicated_bsc_kpi_doc_exists_and_is_explicit():
         assert tgt in text, f"Target {tgt} tidak tercantum di docs/bsc_dan_kpi.md"
     assert "Tercapai" in text and "Tidak Tercapai" in text
     assert "vw_order_shipment" in text and "vw_kpi_summary" in text
+    assert "Tujuan Bisnis" in text and "Keputusan Eksekutif" in text
+    assert "proaktif" in text.lower() and "internal" in text.lower() and "eksternal" in text.lower()
 
 
 def test_readme_contains_explicit_kpi_details():
@@ -42,6 +44,7 @@ def test_readme_contains_explicit_kpi_details():
     for tgt in KPI_TARGETS:
         assert tgt in text, f"Target {tgt} belum tercantum di README.md"
     assert "Formula" in text or "Rumus" in text
+    assert "Tujuan Bisnis" in text and "Keputusan Eksekutif" in text
 
 
 def test_roadmap_and_context_reference_bsc_kpi_doc():

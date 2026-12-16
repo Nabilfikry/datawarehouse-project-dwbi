@@ -27,9 +27,15 @@ Seluruh KPI dihitung pada **level Order** (`N = 65.752` order unik; `62.897` ter
 | **KPI-5** | **Rasio Risiko Keterlambatan & Deteksi Dini (Data Mining)** | `% Late_delivery_risk = 1` + `F1-Score` model klasifikasi pra-pengiriman | `late_delivery_risk`, `predicted_late_flag/prob` | Risiko **54,82%** (`36.048 / 65.752`) | Risiko **≤ 15%**, Model **F1 ≥ 75%** | **Tidak Tercapai** *(F1 diukur di Fase 5)* |
 | **KPI-6** | **OTD Rate Negara Tujuan Ber-LPI Tinggi (≥ 3,50)** | `Order Tepat Waktu (LPI High) / Order Terkirim (LPI High) × 100%` | `is_on_time`, `is_canceled`, `dim_country_lpi.lpi_tier` | **42,59%** (`13.682 / 32.126`) | **≥ 85%** *(Tercapai jika ≥ 85%)* | **Tidak Tercapai** |
 
-**Ringkasan Temuan Kritis untuk Dashboard & Rekomendasi Eksekutif:**
-- **Akar keterlambatan (KPI-1, KPI-2, KPI-3, KPI-6):** `First Class` memiliki OTD **0,00%** (aktual selalu 2 hari vs SLA 1 hari) dan `Second Class` **20,01%** (aktual 2–6 hari vs SLA 2 hari). Bahkan pada negara ber-LPI tinggi (`KPI-6`), OTD tetap **42,59%**, membuktikan bottleneck berasal dari penetapan SLA & proses internal perusahaan.
-- **Akar pembatalan (KPI-4):** Meski agregat `4,34%` memenuhi target `≤ 5,00%`, **100%** pembatalan (`2.855` order) dan **100%** `SUSPECTED_FRAUD` (`1.488` order) terjadi secara eksklusif pada metode pembayaran **`TRANSFER`** (tingkat batal khusus `TRANSFER` = **15,79%**).
+**Tujuan Bisnis & Operasional Pembuatan 6 KPI (Keputusan Eksekutif):**
+Keenam KPI dirancang sebagai satu rangkaian kendali *order-to-delivery* agar tim eksekutif dan operasional dapat mengambil keputusan berbasis data:
+- **Menjaga keandalan & kecepatan layanan (`KPI-1` & `KPI-2`):** Menilai pemenuhan janji kirim dan kecepatan pemrosesan aktual untuk melindungi retensi pelanggan serta kapasitas operasional.
+- **Kalibrasi SLA & harga layanan (`KPI-3`):** Membedakan operasional lambat vs SLA tidak realistis—menjadi dasar revisi SLA `First Class` (OTD 0,00%, selalu 2 hari vs SLA 1 hari) dan `Second Class` (OTD 20,01%, 2–6 hari vs SLA 2 hari).
+- **Menekan kebocoran pendapatan & fraud (`KPI-4`):** Meski agregat `4,34%` memenuhi target `≤ 5,00%`, **100%** pembatalan (`2.855` order) dan **100%** `SUSPECTED_FRAUD` (`1.488` order) berasal hanya dari pembayaran **`TRANSFER`** (batal 15,79%), sehingga kontrol anti-fraud dapat langsung difokuskan ke kanal ini.
+- **Mitigasi proaktif sebelum pengiriman (`KPI-5`):** Mengubah pemantauan dari reaktif menjadi proaktif lewat model klasifikasi pra-pengiriman (*early warning*) untuk memprioritaskan pesanan berisiko tinggi sebelum SLA terlanggar.
+- **Isolasi faktor internal vs eksternal (`KPI-6`):** Menguji apakah keterlambatan disebabkan infrastruktur negara tujuan; karena OTD pada negara ber-LPI tinggi tetap **42,59%**, terbukti bottleneck bersifat internal sehingga anggaran perbaikan difokuskan ke proses & SLA internal perusahaan.
+
+*(Uraian lengkap tujuan bisnis, operasional, dan analitik tersedia di [`docs/bsc_dan_kpi.md`](docs/bsc_dan_kpi.md).)*
 
 ---
 
