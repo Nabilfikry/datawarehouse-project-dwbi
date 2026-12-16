@@ -30,13 +30,13 @@
 
 - **Perspektif Balanced Scorecard:** **Proses Internal**
 - **Objective:** Meningkatkan keandalan, ketepatan waktu, dan efisiensi proses pengiriman pesanan lintas layanan dan negara tujuan guna menekan risiko keterlambatan.
-- **Daftar 6 KPI Final (Level Order; `N = 65.752` order, `N_shipped = 62.897` non-canceled):**
-  1. **On-Time Delivery (OTD) Rate:** `(Advance + On Time) / Order Terkirim × 100%` | Target: **≥ 85%** | Aktual: **42,69%** (*Tidak Tercapai*)
-  2. **Rata-rata Durasi Pengiriman Aktual:** `AVG(Days for shipping (real))` (non-canceled) | Target: **≤ 3,00 hari** | Aktual: **3,50 hari** (*Tidak Tercapai*)
-  3. **Rata-rata Deviasi Jadwal (Schedule Variance):** `AVG(real - scheduled)` (non-canceled) | Target: **≤ 0,00 hari** | Aktual: **+0,57 hari** (*Tidak Tercapai*)
-  4. **Tingkat Pembatalan Pengiriman:** `Order Shipping canceled / Total Order × 100%` | Target: **≤ 5,00%** | Aktual: **4,34%** (*Tercapai*)
-  5. **Rasio Risiko Keterlambatan & Deteksi Dini (Data Mining):** `% Late_delivery_risk = 1` + F1-Score model klasifikasi | Target: Risiko **≤ 15%**, Model **F1 ≥ 75%** | Aktual risiko: **54,82%** (*Tidak Tercapai*; model diukur di Fase 5)
-  6. **OTD Rate Negara Tujuan Ber-LPI Tinggi (Integrasi LPI):** OTD pada negara tujuan skor LPI ≥ 3,5 | Target: **≥ 85%** | Aktual: **42,59%** (`32.126` order terkirim; *Tidak Tercapai*)
+- **Daftar 6 KPI Final (Level Order; spesifikasi penuh di `docs/bsc_dan_kpi.md`):**
+  1. **`KPI-1` On-Time Delivery (OTD) Rate:** `(Advance + On Time) / Order Terkirim × 100%` | Target: **≥ 85%** | Aktual: **42,69%** (`26.849 / 62.897`, *Tidak Tercapai*)
+  2. **`KPI-2` Rata-rata Durasi Pengiriman Aktual:** `AVG(Days for shipping (real))` (non-canceled) | Target: **≤ 3,00 hari** | Aktual: **3,50 hari** (`220.235 / 62.897`, *Tidak Tercapai*)
+  3. **`KPI-3` Rata-rata Deviasi Jadwal (Schedule Variance):** `AVG(real - scheduled)` (non-canceled) | Target: **≤ 0,00 hari** | Aktual: **+0,57 hari** (`+35.593 / 62.897`, *Tidak Tercapai*)
+  4. **`KPI-4` Tingkat Pembatalan Pengiriman:** `Order Shipping canceled / Total Order × 100%` | Target: **≤ 5,00%** | Aktual: **4,34%** (`2.855 / 65.752`, *Tercapai*)
+  5. **`KPI-5` Rasio Risiko Keterlambatan & Deteksi Dini (Data Mining):** `% Late_delivery_risk = 1` + F1-Score model klasifikasi | Target: Risiko **≤ 15%**, Model **F1 ≥ 75%** | Aktual risiko: **54,82%** (`36.048 / 65.752`, *Tidak Tercapai*; model diukur di Fase 5)
+  6. **`KPI-6` OTD Rate Negara Tujuan Ber-LPI Tinggi (Integrasi LPI):** OTD pada negara tujuan skor LPI ≥ 3,5 | Target: **≥ 85%** | Aktual: **42,59%** (`13.682 / 32.126`, *Tidak Tercapai*)
 - **Data Utama:** `docs/DataCoSupplyChainDataset.csv` (*read-only*)
 - **Data Pendukung Eksternal:** `Dataset/API_LP.LPI.OVRL.XQ_DS2_en_csv_v2_257084/` (World Bank LPI Overall `LP.LPI.OVRL.XQ` 2014–2018 + Metadata Country)
 - **RDBMS Target:** **PostgreSQL 17** — database `dwbi_logistics`, schema `dw_logistics` (aktif di container Docker `postgres-db`, fleksibel mendukung non-Docker/Cloud via `.env` & `scripts/db_utils.py`)
@@ -92,11 +92,11 @@
 - `Panduan_Tugas_Besar_DWBI_2026.md` & `.pdf` — Pedoman resmi tugas besar
 - `docker-compose.yml`, `.env.example`, `requirements.txt`, `.gitignore` — Infrastruktur & environment tim
 - `docs/DataCoSupplyChainDataset.csv` & `Dataset/API_LP.LPI.OVRL.XQ_DS2_en_csv_v2_257084/` — Sumber data mentah (*read-only*)
-- `docs/eda_data_utama.md`, `docs/eda_data_pendukung_lpi.md`, `docs/roadmap_pengerjaan.md`, `docs/star_schema.png` — Dokumentasi & bukti Bab 3–4
+- `docs/bsc_dan_kpi.md`, `docs/eda_data_utama.md`, `docs/eda_data_pendukung_lpi.md`, `docs/roadmap_pengerjaan.md`, `docs/star_schema.png` — Dokumentasi & bukti Bab 2–4
 - `sql/ddl_star_schema.sql` — DDL PostgreSQL (`dw_logistics`)
 - `etl/country_mapping_es_to_en.csv`, `etl/00_master_dw_etl.kjb`, `etl/01..06_*.ktr`, `etl/README_PENTAHO.md` — Aset ETL Pentaho
 - `scripts/db_utils.py`, `scripts/eda_utama.py`, `scripts/eda_lpi.py`, `scripts/generate_star_schema_png.py` — Skrip utilitas & generator
-- `tests/test_star_schema.py`, `tests/test_pentaho_etl_files.py`, `tests/test_cli.py`, `tests/test_dw_etl_output.py` — Suite pengujian otomatis (`pytest`)
+- `tests/test_star_schema.py`, `tests/test_pentaho_etl_files.py`, `tests/test_cli.py`, `tests/test_kpi_docs.py`, `tests/test_dw_etl_output.py` — Suite pengujian otomatis (`pytest`)
 
 ---
 

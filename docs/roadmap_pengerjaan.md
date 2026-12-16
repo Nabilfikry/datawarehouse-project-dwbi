@@ -11,8 +11,8 @@
 |---|---|---|
 | **Fase 1** | Perumusan Objective, BSC & KPI | **Selesai** |
 | **Fase 2** | Analisis Sumber Data & EDA (Utama + LPI) | **Selesai** |
-| **Fase 3** | Perancangan Star Schema & DDL PostgreSQL | **Draft Selesai** *(tinggal eksekusi di DB + buat PNG)* |
-| **Fase 4** | Implementasi ETL di Pentaho (PDI) | **Belum** |
+| **Fase 3** | Perancangan Star Schema & DDL PostgreSQL | **Selesai** *(ter-deploy di `dwbi_logistics` + `docs/star_schema.png`)* |
+| **Fase 4** | Implementasi ETL di Pentaho (PDI) | **File Siap Uji** *(`.ktr`/`.kjb` selesai, menunggu uji Spoon + SS)* |
 | **Fase 5** | Pemodelan Data Mining Prediktif | **Belum** |
 | **Fase 6** | Perancangan Dashboard KPI Online | **Belum** |
 | **Fase 7** | Penyusunan Laporan Akhir & Bukti AI | **Belum** |
@@ -26,12 +26,18 @@
 - **Status:** Selesai
 - **Yang Harus Dilakukan:**
   1. Tetapkan 1 perspektif BSC yang relevan (`Proses Internal`) dan 1 Objective utama.
-  2. Turunkan minimal 5 KPI terukur beserta formula, baseline aktual, dan target realistis (disepakati 6 KPI pada level Order).
+  2. Turunkan 6 KPI terukur pada level Order (`KPI-1` s.d. `KPI-6`) beserta formula, baseline aktual, target realistis, dan aturan evaluasi `Tercapai`/`Tidak Tercapai`:
+     - `KPI-1` On-Time Delivery Rate (target ≥ 85%, aktual 42,69% — Tidak Tercapai)
+     - `KPI-2` Rata-rata Durasi Pengiriman Aktual (target ≤ 3,00 hari, aktual 3,50 hari — Tidak Tercapai)
+     - `KPI-3` Rata-rata Deviasi Jadwal / Schedule Variance (target ≤ 0,00 hari, aktual +0,57 hari — Tidak Tercapai)
+     - `KPI-4` Tingkat Pembatalan Pengiriman (target ≤ 5,00%, aktual 4,34% — Tercapai)
+     - `KPI-5` Rasio Risiko Keterlambatan & Deteksi Dini Data Mining (target risiko ≤ 15% & F1 ≥ 75%, aktual risiko 54,82% — Tidak Tercapai)
+     - `KPI-6` OTD Rate Negara Tujuan Ber-LPI Tinggi ≥ 3,50 (target ≥ 85%, aktual 42,59% — Tidak Tercapai)
 - **Output:**
-  - Objective & tabel 6 KPI dengan target (`context.md` Bagian 2).
+  - Spesifikasi lengkap Bab 2 di `docs/bsc_dan_kpi.md`, ringkasan di `README.md`, dan state di `context.md`.
 - **Kriteria Keberhasilan:**
-  - Seluruh KPI berasal dari 1 perspektif BSC (`Proses Internal`).
-  - Setiap KPI memiliki rumus jelas (level Order agar bebas *double-counting*) dan ambang target tegas sehingga bisa dinilai `Tercapai` atau `Tidak Tercapai`.
+  - Seluruh 6 KPI berasal dari 1 perspektif BSC (`Proses Internal`).
+  - Setiap KPI memiliki rumus jelas (level Order via `vw_order_shipment` agar bebas *double-counting*) dan ambang target tegas sehingga bisa dinilai `Tercapai` atau `Tidak Tercapai`.
 
 ---
 
@@ -52,7 +58,7 @@
 ---
 
 ### Fase 3 — Perancangan Star Schema & Implementasi RDBMS *(Bab 4 Laporan)*
-- **Status:** Skrip DDL & mapping siap; belum dieksekusi di PostgreSQL & belum dibuat PNG skema
+- **Status:** Selesai *(ter-deploy di `dwbi_logistics` + `docs/star_schema.png`, 6/6 test lulus)*
 - **Yang Harus Dilakukan:**
   1. Definisikan grain fakta (`Order Item`), 6 dimensi (`dim_date`, `dim_customer`, `dim_product`, `dim_location`, `dim_shipping`, `dim_country_lpi`), dan measures.
   2. Eksekusi `sql/ddl_star_schema.sql` di PostgreSQL (lokal atau cloud seperti Neon/Supabase agar bisa langsung diakses Looker Studio).
@@ -117,7 +123,7 @@
   - Tautan dashboard **Looker Studio** aktif yang dapat diakses publik/dosen saat pengumpulan & demo.
   - Gambar **PNG/SS dashboard lengkap** + tabel status KPI + poin rekomendasi eksekutif untuk Bab 7.
 - **Kriteria Keberhasilan:**
-  - Seluruh 6 KPI tampil jelas beserta target, angka aktual, dan status (`Tercapai` / `Tidak Tercapai`).
+  - Seluruh 6 KPI (`KPI-1` s.d. `KPI-6` sesuai `docs/bsc_dan_kpi.md`) tampil jelas beserta target, angka aktual, dan status (`Tercapai` / `Tidak Tercapai`).
   - Filter interaktif berfungsi tanpa error agregasi (*double-counting* tidak terjadi karena berbasis level Order).
   - Tautan dashboard online bisa dibuka dari luar akun pemilik (mode view).
 

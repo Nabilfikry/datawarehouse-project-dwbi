@@ -14,16 +14,22 @@ Panduan resmi mata kuliah tersedia di [`Panduan_Tugas_Besar_DWBI_2026.md`](Pandu
 - **Data Pendukung:** World Bank Logistics Performance Index (LPI) 2014–2018 + Metadata Negara (`Dataset/API_LP.LPI.OVRL.XQ_DS2_en_csv_v2_257084/`, join coverage **99,81%** order)
 - **Stack:** PostgreSQL (`dw_logistics`) · Pentaho Data Integration (PDI) · Python (EDA, Testing, Data Mining) · Looker Studio
 
-### 6 KPI Proses Internal (Level Order)
+### 6 KPI Proses Internal (Eksplisit, Level Order)
 
-| No | KPI | Target | Aktual Baseline | Status |
-|---|---|---:|---:|---|
-| 1 | On-Time Delivery (OTD) Rate | ≥ 85% | 42,69% | Tidak Tercapai |
-| 2 | Rata-rata Durasi Pengiriman Aktual | ≤ 3,00 hari | 3,50 hari | Tidak Tercapai |
-| 3 | Rata-rata Deviasi Jadwal (*Schedule Variance*) | ≤ 0,00 hari | +0,57 hari | Tidak Tercapai |
-| 4 | Tingkat Pembatalan Pengiriman | ≤ 5,00% | 4,34% | Tercapai |
-| 5 | Rasio Risiko Keterlambatan & Deteksi Dini (Data Mining) | Risiko ≤ 15%, F1 ≥ 75% | 54,82% | Tidak Tercapai *(model menyusul)* |
-| 6 | OTD Rate Negara Tujuan Ber-LPI Tinggi (≥ 3,50) | ≥ 85% | 42,59% | Tidak Tercapai |
+Seluruh KPI dihitung pada **level Order** (`N = 65.752` order unik; `62.897` terkirim non-canceled; `2.855` dibatalkan) melalui view `dw_logistics.vw_order_shipment` dan `dw_logistics.vw_kpi_summary` agar bebas *double-counting* (hasil EDA membuktikan 0 order berbeda status kirim antar-item). Spesifikasi lengkap (rumus SQL, justifikasi target, dan breakdown) tersedia di [`docs/bsc_dan_kpi.md`](docs/bsc_dan_kpi.md).
+
+| Kode | Nama KPI | Formula Operasional (Level Order) | Kolom Sumber | Aktual Baseline | Target & Aturan | Status |
+|---|---|---|---|---:|---|---|
+| **KPI-1** | **On-Time Delivery (OTD) Rate** | `(Order Advance + On Time) / Order Terkirim (non-canceled) × 100%` | `is_on_time`, `is_canceled` | **42,69%** (`26.849 / 62.897`) | **≥ 85%** *(Tercapai jika ≥ 85%)* | **Tidak Tercapai** |
+| **KPI-2** | **Rata-rata Durasi Pengiriman Aktual** | `AVG(days_shipping_real)` *(khusus order non-canceled)* | `days_shipping_real`, `is_canceled` | **3,50 hari** (`220.235 / 62.897`) | **≤ 3,00 hari** *(Tercapai jika ≤ 3,00)* | **Tidak Tercapai** |
+| **KPI-3** | **Rata-rata Deviasi Jadwal (*Schedule Variance*)** | `AVG(days_shipping_real - days_shipment_scheduled)` *(non-canceled)* | `delay_days`, `is_canceled` | **+0,57 hari** (`+35.593 / 62.897`) | **≤ 0,00 hari** *(Tercapai jika ≤ 0,00)* | **Tidak Tercapai** |
+| **KPI-4** | **Tingkat Pembatalan Pengiriman** | `Order Shipping canceled / Total Seluruh Order × 100%` | `is_canceled`, `order_status`, `payment_type` | **4,34%** (`2.855 / 65.752`) | **≤ 5,00%** *(Tercapai jika ≤ 5,00%)* | **Tercapai** *(100% dari kanal `TRANSFER`)* |
+| **KPI-5** | **Rasio Risiko Keterlambatan & Deteksi Dini (Data Mining)** | `% Late_delivery_risk = 1` + `F1-Score` model klasifikasi pra-pengiriman | `late_delivery_risk`, `predicted_late_flag/prob` | Risiko **54,82%** (`36.048 / 65.752`) | Risiko **≤ 15%**, Model **F1 ≥ 75%** | **Tidak Tercapai** *(F1 diukur di Fase 5)* |
+| **KPI-6** | **OTD Rate Negara Tujuan Ber-LPI Tinggi (≥ 3,50)** | `Order Tepat Waktu (LPI High) / Order Terkirim (LPI High) × 100%` | `is_on_time`, `is_canceled`, `dim_country_lpi.lpi_tier` | **42,59%** (`13.682 / 32.126`) | **≥ 85%** *(Tercapai jika ≥ 85%)* | **Tidak Tercapai** |
+
+**Ringkasan Temuan Kritis untuk Dashboard & Rekomendasi Eksekutif:**
+- **Akar keterlambatan (KPI-1, KPI-2, KPI-3, KPI-6):** `First Class` memiliki OTD **0,00%** (aktual selalu 2 hari vs SLA 1 hari) dan `Second Class` **20,01%** (aktual 2–6 hari vs SLA 2 hari). Bahkan pada negara ber-LPI tinggi (`KPI-6`), OTD tetap **42,59%**, membuktikan bottleneck berasal dari penetapan SLA & proses internal perusahaan.
+- **Akar pembatalan (KPI-4):** Meski agregat `4,34%` memenuhi target `≤ 5,00%`, **100%** pembatalan (`2.855` order) dan **100%** `SUSPECTED_FRAUD` (`1.488` order) terjadi secara eksklusif pada metode pembayaran **`TRANSFER`** (tingkat batal khusus `TRANSFER` = **15,79%**).
 
 ---
 
@@ -42,6 +48,7 @@ Panduan resmi mata kuliah tersedia di [`Panduan_Tugas_Besar_DWBI_2026.md`](Pandu
 │   └── API_LP.LPI.OVRL.XQ_DS2_en_csv_v2_257084/   # Data pendukung World Bank LPI
 ├── docs/
 │   ├── DataCoSupplyChainDataset.csv               # Data utama (read-only)
+│   ├── bsc_dan_kpi.md                             # Spesifikasi eksplisit BSC, Objective & 6 KPI (Bab 2)
 │   ├── eda_data_utama.md                          # Hasil EDA data utama (Bab 3)
 │   ├── eda_data_pendukung_lpi.md                  # Hasil EDA LPI & KPI #6 (Bab 3)
 │   ├── star_schema.png                            # Diagram Star Schema resolusi tinggi (Bab 4)
@@ -67,6 +74,7 @@ Panduan resmi mata kuliah tersedia di [`Panduan_Tugas_Besar_DWBI_2026.md`](Pandu
     ├── test_star_schema.py                        # Pengujian DB, tabel, FK, seed & PNG Star Schema
     ├── test_pentaho_etl_files.py                  # Pengujian XML, encoding & hop file .ktr/.kjb
     ├── test_cli.py                                # Pengujian custom CLI & kelengkapan README
+    ├── test_kpi_docs.py                           # Pengujian konsistensi dokumentasi 6 KPI
     └── test_dw_etl_output.py                      # Pengujian isi DW & 6 KPI setelah ETL Pentaho
 ```
 

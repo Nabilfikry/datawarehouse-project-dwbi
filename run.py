@@ -149,6 +149,7 @@ def cmd_test(extra: list[str]) -> int:
         "tests/test_star_schema.py",
         "tests/test_pentaho_etl_files.py",
         "tests/test_cli.py",
+        "tests/test_kpi_docs.py",
     ]
     if with_dw:
         targets.append("tests/test_dw_etl_output.py")
