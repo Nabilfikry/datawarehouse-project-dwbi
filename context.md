@@ -39,8 +39,8 @@
   6. **`KPI-6` OTD Rate Negara Tujuan Ber-LPI Tinggi (Integrasi LPI):** OTD pada negara tujuan skor LPI ≥ 3,5 | Target: **≥ 85%** | Aktual: **42,59%** (`13.682 / 32.126`, *Tidak Tercapai*)
 - **Data Utama:** `docs/DataCoSupplyChainDataset.csv` (*read-only*)
 - **Data Pendukung Eksternal:** `Dataset/API_LP.LPI.OVRL.XQ_DS2_en_csv_v2_257084/` (World Bank LPI Overall `LP.LPI.OVRL.XQ` 2014–2018 + Metadata Country)
-- **RDBMS Target:** **PostgreSQL 17** — database `dwbi_logistics`, schema `dw_logistics` (aktif di container Docker `postgres-db`, fleksibel mendukung non-Docker/Cloud via `.env` & `scripts/db_utils.py`)
-- **Tool ETL:** **Pentaho Data Integration (PDI)** — seluruh `.ktr` & `.kjb` sudah dibuat, siap diuji oleh pengguna di Spoon
+- **RDBMS Target:** **Aiven Cloud PostgreSQL 18.7** (`dwbi-project` / `dwbi-service`, `free-1-1gb`, `do-sfo`) — host `dwbi-service-dwbi-project.i.aivencloud.com:13790`, database `defaultdb`, schema `dw_logistics`, user `avnadmin`, `sslmode=require` (**tanpa Docker**, siap konek tim & Looker Studio; Docker/lokal tetap didukung sebagai cadangan via `.env` & `scripts/db_utils.py`)
+- **Tool ETL:** **Pentaho Data Integration (PDI)** — seluruh `.ktr` & `.kjb` sudah dikonfigurasi untuk Aiven Cloud (`SSL` + batched `TableOutput` + `reWriteBatchedInserts=true`), siap diuji langsung di Spoon cukup dengan mengisi `DW_PASSWORD`
 - **Metode Data Mining Prediktif:** **Klasifikasi `Late_delivery_risk`**
 - **Tool Dashboard:** **Looker Studio (Google Data Studio)**
 - **Disiplin Rekayasa:** Wajib **Test-First (TDD)** sebelum setiap fitur baru (`python3 run.py dwbi:test`).
@@ -74,10 +74,10 @@
 
 - [x] **Fase 1:** Objective & 6 KPI Proses Internal beserta target
 - [x] **Fase 2:** EDA data utama & data pendukung World Bank LPI (`scripts/eda_utama.py`, `scripts/eda_lpi.py`, `docs/eda_*.md`)
-- [x] **Fase 3:** Star Schema PostgreSQL ter-deploy di `dwbi_logistics` (`sql/ddl_star_schema.sql`) + `docs/star_schema.png` + 6/6 test lulus
-- [x] **Persiapan Tim & Tooling:** `.venv`, `requirements.txt`, `docker-compose.yml`, `.env.example`, `scripts/db_utils.py`, custom CLI `run.py`, `README.md`, 17/17 test lulus
-- [x] **Fase 4 (File Pentaho):** `etl/00_master_dw_etl.kjb` & `etl/01..06_*.ktr` + `etl/README_PENTAHO.md` + 6/6 test XML lulus *(menunggu uji eksekusi di Spoon & screenshot oleh pengguna)*
-- [ ] **Fase 4 (Eksekusi & Verifikasi DW):** Jalankan `etl/00_master_dw_etl.kjb` di Pentaho lalu verifikasi via `python3 run.py dwbi:test:dw`
+- [x] **Fase 3:** Star Schema PostgreSQL ter-deploy di **Aiven Cloud** (`dwbi-service` → `defaultdb` / `dw_logistics`) + `docs/star_schema.png` + verifikasi 7 tabel, 2 views, 9 indeks, 1.461 `dim_date`, dan 6 FK lulus
+- [x] **Persiapan Tim & Tooling:** `.venv`, `requirements.txt`, `.env.example` (Aiven default tanpa Docker), `scripts/db_utils.py` (SSL + `ping_database`), custom CLI `run.py`, `README.md`, `tests/test_aiven_cloud_config.py`
+- [x] **Fase 4 (File Pentaho Cloud-Ready):** `etl/00_master_dw_etl.kjb` & `etl/01..06_*.ktr` (Aiven SSL + cached lookup + batched `TableOutput`) + `etl/README_PENTAHO.md` *(menunggu uji eksekusi di Spoon & screenshot Bab 5 oleh tim)*
+- [ ] **Fase 4 (Eksekusi & Verifikasi DW):** Jalankan `etl/00_master_dw_etl.kjb` di Pentaho (isi `DW_PASSWORD` Aiven) lalu verifikasi via `python3 run.py dwbi:test:dw`
 - [ ] **Fase 5:** Pemodelan Data Mining Klasifikasi `Late_delivery_risk` (TDD) + PNG evaluasi & simpan prediksi ke DW
 - [ ] **Fase 6:** Dashboard KPI Looker Studio online + PNG dashboard + rekomendasi eksekutif
 - [ ] **Fase 7 & 8:** Laporan akhir 9 bab + lampiran bukti AI + Demo pekan 15–16
@@ -96,12 +96,12 @@
 - `sql/ddl_star_schema.sql` — DDL PostgreSQL (`dw_logistics`)
 - `etl/country_mapping_es_to_en.csv`, `etl/00_master_dw_etl.kjb`, `etl/01..06_*.ktr`, `etl/README_PENTAHO.md` — Aset ETL Pentaho
 - `scripts/db_utils.py`, `scripts/eda_utama.py`, `scripts/eda_lpi.py`, `scripts/generate_star_schema_png.py` — Skrip utilitas & generator
-- `tests/test_star_schema.py`, `tests/test_pentaho_etl_files.py`, `tests/test_cli.py`, `tests/test_kpi_docs.py`, `tests/test_dw_etl_output.py` — Suite pengujian otomatis (`pytest`)
+- `tests/test_star_schema.py`, `tests/test_pentaho_etl_files.py`, `tests/test_aiven_cloud_config.py`, `tests/test_cli.py`, `tests/test_kpi_docs.py`, `tests/test_dw_etl_output.py` — Suite pengujian otomatis (`pytest`)
 
 ---
 
 ## 7. Langkah Berikutnya
 
-1. Pengguna menguji `etl/00_master_dw_etl.kjb` di **Pentaho Spoon**, mengambil screenshot Bab 5, lalu menjalankan `python3 run.py dwbi:test:dw`.
+1. Anggota tim (Naffi/Devrizal) mengisi `.env` dengan `DW_PASSWORD` Aiven, membuka `etl/00_master_dw_etl.kjb` di **Pentaho Spoon**, tekan `F9` + isi `DW_PASSWORD`, ambil screenshot Bab 5, lalu verifikasi via `python3 run.py dwbi:test:dw`.
 2. Lanjut ke **Fase 5 (Data Mining Klasifikasi `Late_delivery_risk`)** dengan pola Test-First (`tests/test_data_mining.py` terlebih dahulu).
 3. Lanjut ke **Fase 6 (Dashboard Looker Studio)** dan **Fase 7 (Laporan Akhir 9 Bab)**.

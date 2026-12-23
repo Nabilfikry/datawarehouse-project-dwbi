@@ -58,7 +58,7 @@ def cmd_setup(_extra: list[str]) -> int:
 
 
 def cmd_env(_extra: list[str]) -> int:
-    from db_utils import get_db_config, resolve_connection_mode, run_sql_query
+    from db_utils import get_db_config, ping_database, resolve_connection_mode
 
     cfg = get_db_config()
     venv_py = get_venv_python()
@@ -76,9 +76,12 @@ def cmd_env(_extra: list[str]) -> int:
 
     try:
         mode = resolve_connection_mode(cfg)
-        ping = run_sql_query("SELECT version();", db="postgres")
+        ping = ping_database()
         short_ver = ping.splitlines()[0][:60] if ping else "Connected"
-        print(f"PostgreSQL      : OK (mode={mode}, db={cfg['db']}, user={cfg['user']}) -> {short_ver}")
+        print(
+            f"PostgreSQL      : OK (mode={mode}, host={cfg['host']}:{cfg['port']}, "
+            f"db={cfg['db']}, ssl={cfg['sslmode']}, user={cfg['user']}) -> {short_ver}"
+        )
         return 0
     except Exception as exc:
         print(f"PostgreSQL      : GAGAL ({exc})")
@@ -148,6 +151,7 @@ def cmd_test(extra: list[str]) -> int:
     targets = [
         "tests/test_star_schema.py",
         "tests/test_pentaho_etl_files.py",
+        "tests/test_aiven_cloud_config.py",
         "tests/test_cli.py",
         "tests/test_kpi_docs.py",
     ]

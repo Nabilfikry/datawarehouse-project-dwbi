@@ -8,11 +8,12 @@
     <trans_type>Normal</trans_type>
     <directory>/</directory>
     <parameters>
-      <parameter><name>DW_HOST</name><default_value>localhost</default_value><description>PostgreSQL host</description></parameter>
-      <parameter><name>DW_PORT</name><default_value>5432</default_value><description>PostgreSQL port</description></parameter>
-      <parameter><name>DW_DB</name><default_value>dwbi_logistics</default_value><description>PostgreSQL database</description></parameter>
-      <parameter><name>DW_USER</name><default_value>admin</default_value><description>PostgreSQL username</description></parameter>
-      <parameter><name>DW_PASSWORD</name><default_value/><description>PostgreSQL password</description></parameter>
+      <parameter><name>DW_HOST</name><default_value>dwbi-service-dwbi-project.i.aivencloud.com</default_value><description>PostgreSQL host (Aiven Cloud)</description></parameter>
+      <parameter><name>DW_PORT</name><default_value>13790</default_value><description>PostgreSQL port (Aiven Cloud)</description></parameter>
+      <parameter><name>DW_DB</name><default_value>defaultdb</default_value><description>PostgreSQL database (Aiven defaultdb)</description></parameter>
+      <parameter><name>DW_USER</name><default_value>avnadmin</default_value><description>PostgreSQL username</description></parameter>
+      <parameter><name>DW_PASSWORD</name><default_value/><description>PostgreSQL password (isi saat Run / F9)</description></parameter>
+      <parameter><name>DW_SSLMODE</name><default_value>require</default_value><description>PostgreSQL SSL mode (require untuk Aiven Cloud)</description></parameter>
     </parameters>
     <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
     <size_rowset>10000</size_rowset>
@@ -45,6 +46,8 @@
     <data_tablespace/>
     <index_tablespace/>
     <attributes>
+      <attribute><code>EXTRA_OPTION_POSTGRESQL.reWriteBatchedInserts</code><attribute>true</attribute></attribute>
+      <attribute><code>EXTRA_OPTION_POSTGRESQL.sslmode</code><attribute>${DW_SSLMODE}</attribute></attribute>
       <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
       <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
       <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
@@ -63,7 +66,9 @@
     <hop><from>Apply Year Fallback</from><to>Normalize LPI Years</to><enabled>Y</enabled></hop>
     <hop><from>Normalize LPI Years</from><to>Filter Valid LPI Score</to><enabled>Y</enabled></hop>
     <hop><from>Filter Valid LPI Score</from><to>Compute LPI Tier</to><enabled>Y</enabled></hop>
-    <hop><from>Compute LPI Tier</from><to>Insert / Update dim_country_lpi</to><enabled>Y</enabled></hop>
+    <hop><from>Compute LPI Tier</from><to>Lookup Existing LPI</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup Existing LPI</from><to>Filter New LPI</to><enabled>Y</enabled></hop>
+    <hop><from>Filter New LPI</from><to>Table Output - dim_country_lpi</to><enabled>Y</enabled></hop>
   </order>
   <step>
     <name>Text File Input - WB LPI</name>
@@ -342,28 +347,83 @@ var income_clean = (income_group == null || trim(String(income_group)) == "") ? 
     <GUI><xloc>1152</xloc><yloc>112</yloc><draw>Y</draw></GUI>
   </step>
   <step>
-    <name>Insert / Update dim_country_lpi</name>
-    <type>InsertUpdate</type>
+    <name>Lookup Existing LPI</name>
+    <type>DBLookup</type>
     <distribute>Y</distribute>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
     <connection>DW_POSTGRES</connection>
-    <commit>500</commit>
-    <update_bypassed>N</update_bypassed>
+    <cache>Y</cache>
+    <cache_load_all>Y</cache_load_all>
+    <cache_size>0</cache_size>
     <lookup>
       <schema>dw_logistics</schema>
       <table>dim_country_lpi</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
       <key><name>country_iso3</name><field>country_iso3</field><condition>=</condition><name2/></key>
       <key><name>lpi_year_int</name><field>lpi_year</field><condition>=</condition><name2/></key>
-      <value><name>country_iso3</name><rename>country_iso3</rename><update>N</update></value>
-      <value><name>country_name_en</name><rename>country_name_en</rename><update>Y</update></value>
-      <value><name>wb_region</name><rename>wb_region</rename><update>Y</update></value>
-      <value><name>income_group</name><rename>income_clean</rename><update>Y</update></value>
-      <value><name>lpi_year</name><rename>lpi_year_int</rename><update>N</update></value>
-      <value><name>lpi_overall</name><rename>lpi_score_rounded</rename><update>Y</update></value>
-      <value><name>lpi_tier</name><rename>lpi_tier</rename><update>Y</update></value>
+      <value>
+        <name>lpi_sk</name>
+        <rename>existing_lpi_sk</rename>
+        <default/>
+        <type>Integer</type>
+      </value>
     </lookup>
     <GUI><xloc>1312</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Filter New LPI</name>
+    <type>FilterRows</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <send_true_to>Table Output - dim_country_lpi</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>existing_lpi_sk</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <GUI><xloc>1472</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Table Output - dim_country_lpi</name>
+    <type>TableOutput</type>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_POSTGRES</connection>
+    <schema>dw_logistics</schema>
+    <table>dim_country_lpi</table>
+    <commit>1000</commit>
+    <truncate>N</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>Y</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_field/>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_field/>
+    <tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys>
+    <return_field/>
+    <fields>
+      <field><column_name>country_iso3</column_name><stream_name>country_iso3</stream_name></field>
+      <field><column_name>country_name_en</column_name><stream_name>country_name_en</stream_name></field>
+      <field><column_name>wb_region</column_name><stream_name>wb_region</stream_name></field>
+      <field><column_name>income_group</column_name><stream_name>income_clean</stream_name></field>
+      <field><column_name>lpi_year</column_name><stream_name>lpi_year_int</stream_name></field>
+      <field><column_name>lpi_overall</column_name><stream_name>lpi_score_rounded</stream_name></field>
+      <field><column_name>lpi_tier</column_name><stream_name>lpi_tier</stream_name></field>
+    </fields>
+    <GUI><xloc>1632</xloc><yloc>112</yloc><draw>Y</draw></GUI>
   </step>
   <step_error_handling/>
   <slave-step-copy-partition-distribution/>

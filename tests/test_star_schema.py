@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
-from db_utils import get_db_config, resolve_connection_mode, run_sql_query  # noqa: E402
+from db_utils import get_db_config, ping_database, resolve_connection_mode, run_sql_query  # noqa: E402
 
 CFG = get_db_config()
 DB_NAME = CFG["db"]
@@ -19,13 +19,13 @@ SCHEMA = CFG["schema"]
 def test_postgres_connection_available():
     mode = resolve_connection_mode(CFG)
     assert mode in ("docker", "tcp", "psql")
-    out = run_sql_query("SELECT 1;", db="postgres")
-    assert out == "1", f"Koneksi PostgreSQL ({mode}) gagal merespons."
+    ver = ping_database()
+    assert "PostgreSQL" in ver, f"Koneksi PostgreSQL ({mode}) gagal merespons: {ver}"
 
 
 def test_database_and_schema_exist():
-    out = run_sql_query(f"SELECT 1 FROM pg_database WHERE datname = '{DB_NAME}';", db="postgres")
-    assert out == "1", f"Database {DB_NAME} belum dibuat."
+    out = run_sql_query("SELECT current_database();")
+    assert out == DB_NAME, f"Database {DB_NAME} tidak aktif / belum dibuat (aktual: {out})."
 
     schema_out = run_sql_query(
         f"SELECT schema_name FROM information_schema.schemata WHERE schema_name = '{SCHEMA}';"

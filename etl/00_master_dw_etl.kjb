@@ -6,11 +6,12 @@
   <job_version>1.0</job_version>
   <directory>/</directory>
   <parameters>
-    <parameter><name>DW_HOST</name><default_value>localhost</default_value><description>PostgreSQL host</description></parameter>
-    <parameter><name>DW_PORT</name><default_value>5432</default_value><description>PostgreSQL port</description></parameter>
-    <parameter><name>DW_DB</name><default_value>dwbi_logistics</default_value><description>PostgreSQL database</description></parameter>
-    <parameter><name>DW_USER</name><default_value>admin</default_value><description>PostgreSQL username</description></parameter>
-    <parameter><name>DW_PASSWORD</name><default_value/><description>PostgreSQL password</description></parameter>
+    <parameter><name>DW_HOST</name><default_value>dwbi-service-dwbi-project.i.aivencloud.com</default_value><description>PostgreSQL host (Aiven Cloud)</description></parameter>
+    <parameter><name>DW_PORT</name><default_value>13790</default_value><description>PostgreSQL port (Aiven Cloud)</description></parameter>
+    <parameter><name>DW_DB</name><default_value>defaultdb</default_value><description>PostgreSQL database (Aiven defaultdb)</description></parameter>
+    <parameter><name>DW_USER</name><default_value>avnadmin</default_value><description>PostgreSQL username</description></parameter>
+    <parameter><name>DW_PASSWORD</name><default_value/><description>PostgreSQL password (isi saat Run / F9)</description></parameter>
+    <parameter><name>DW_SSLMODE</name><default_value>require</default_value><description>PostgreSQL SSL mode (require untuk Aiven Cloud)</description></parameter>
   </parameters>
   <connection>
     <name>DW_POSTGRES</name>
@@ -25,6 +26,8 @@
     <data_tablespace/>
     <index_tablespace/>
     <attributes>
+      <attribute><code>EXTRA_OPTION_POSTGRESQL.reWriteBatchedInserts</code><attribute>true</attribute></attribute>
+      <attribute><code>EXTRA_OPTION_POSTGRESQL.sslmode</code><attribute>${DW_SSLMODE}</attribute></attribute>
       <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
       <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
       <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>

@@ -12,7 +12,7 @@ Panduan resmi mata kuliah tersedia di [`Panduan_Tugas_Besar_DWBI_2026.md`](Pandu
 - **Objective:** Meningkatkan keandalan, ketepatan waktu, dan efisiensi proses pengiriman pesanan lintas layanan dan negara tujuan guna menekan risiko keterlambatan.
 - **Data Utama:** `docs/DataCoSupplyChainDataset.csv` (180.519 order items / 65.752 order unik, Jan 2015 – Feb 2018)
 - **Data Pendukung:** World Bank Logistics Performance Index (LPI) 2014–2018 + Metadata Negara (`Dataset/API_LP.LPI.OVRL.XQ_DS2_en_csv_v2_257084/`, join coverage **99,81%** order)
-- **Stack:** PostgreSQL (`dw_logistics`) · Pentaho Data Integration (PDI) · Python (EDA, Testing, Data Mining) · Looker Studio
+- **Stack:** Aiven Cloud PostgreSQL 18 (`defaultdb` / schema `dw_logistics`, Tanpa Docker) · Pentaho Data Integration (PDI) · Python (EDA, Testing, Data Mining) · Looker Studio
 
 ### 6 KPI Proses Internal (Eksplisit, Level Order)
 
@@ -104,29 +104,30 @@ cd datawarehouse-project-dwbi
 python3 run.py dwbi:setup
 ```
 
-### Langkah 2 — Pilih Setup PostgreSQL (Fleksibel)
+### Langkah 2 — Pilih Setup PostgreSQL (Utama: Aiven Cloud Tanpa Docker)
 
-#### Opsi A: Menggunakan Docker *(Direkomendasikan bila Docker sudah terpasang)*
-- Jika **sudah punya** container `postgres-db` aktif di port `5432` dengan user `admin`, langsung lanjut ke Langkah 3 (CLI otomatis mendeteksi container `postgres-db`).
-- Jika **belum punya** container PostgreSQL, salin `.env.example` ke `.env`, isi `DW_PASSWORD`, lalu jalankan:
-  ```bash
-  cp .env.example .env
-  docker compose up -d
-  ```
+#### Opsi A: Tanpa Docker — Aiven Cloud PostgreSQL *(Direkomendasikan untuk Seluruh Tim)*
+Database Star Schema **sudah aktif dan ter-deploy di Aiven Cloud** (`dwbi-project` / `dwbi-service`), sehingga seluruh anggota tim dan Looker Studio langsung memakai satu database bersama tanpa perlu menginstal Docker maupun PostgreSQL lokal:
 
-#### Opsi B: Tanpa Docker *(PostgreSQL Lokal Windows/Linux/macOS atau Cloud Neon/Supabase)*
-1. Pastikan PostgreSQL 15+ berjalan lokal (atau buat database di Neon/Supabase).
-2. Salin `.env.example` menjadi `.env` lalu isi kredensial koneksi Anda:
+1. Salin `.env.example` menjadi `.env`, lalu isi **`DW_PASSWORD`** saja (minta password ke admin tim / Aiven Console):
    ```env
    DW_CONNECTION_MODE=tcp
-   DW_HOST=localhost
-   DW_PORT=5432
-   DW_DB=dwbi_logistics
+   DW_HOST=dwbi-service-dwbi-project.i.aivencloud.com
+   DW_PORT=13790
+   DW_DB=defaultdb
    DW_SCHEMA=dw_logistics
-   DW_USER=postgres
-   DW_PASSWORD=password_anda
+   DW_USER=avnadmin
+   DW_PASSWORD=ISI_PASSWORD_AIVEN_DI_SINI
+   DW_SSLMODE=require
    ```
    *(Jangan pernah commit file `.env` — sudah otomatis diabaikan oleh `.gitignore`.)*
+2. Karena DDL Star Schema sudah terpasang di Aiven (`defaultdb` → schema `dw_logistics`), tim bisa langsung lanjut ke `dwbi:env` & `dwbi:test` (atau jalankan `dwbi:db:init` kapan pun untuk memastikan DDL idempoten).
+
+#### Opsi B: Menggunakan Docker Lokal *(Cadangan / Offline)*
+- Jika ingin menjalankan PostgreSQL lokal di laptop, aktifkan blok Docker di `.env` (`DW_CONNECTION_MODE=docker`, `DW_HOST=localhost`, `DW_PORT=5432`, `DW_DB=dwbi_logistics`, `DW_USER=admin`, `DW_SSLMODE=disable`) lalu jalankan:
+  ```bash
+  docker compose up -d
+  ```
 
 ### Langkah 3 — Inisialisasi Database & Verifikasi Kesiapan
 
@@ -171,9 +172,10 @@ Seluruh file transformasi dan master job sudah disiapkan di folder `etl/`. Detai
 
 1. Pastikan driver JDBC PostgreSQL (`postgresql-42.x.x.jar`) sudah berada di `<PDI_HOME>/lib/`.
 2. Buka **Pentaho Spoon** → `File` → `Open` → pilih `etl/00_master_dw_etl.kjb`.
-3. Tekan **Run (`F9`)**, isi parameter `DW_PASSWORD` (sesuai PostgreSQL Docker/lokal Anda), lalu jalankan.
-4. Ambil **screenshot** canvas `00_master_dw_etl.kjb` serta transformasi kunci (`03_load_dim_location.ktr`, `05_load_dim_country_lpi.ktr`, `06_load_fact_order_shipment.ktr`) untuk **Bab 5 Laporan**.
-5. Verifikasi otomatis hasil load Data Warehouse:
+3. Tekan **Run (`F9`)**: parameter koneksi **Aiven Cloud** (`DW_HOST=dwbi-service-dwbi-project.i.aivencloud.com`, `DW_PORT=13790`, `DW_DB=defaultdb`, `DW_USER=avnadmin`, `DW_SSLMODE=require`) sudah terisi otomatis — Anda cukup mengisi **`DW_PASSWORD`** lalu jalankan.
+4. Seluruh transformasi sudah dioptimalkan untuk cloud (cached lookup + batched `TableOutput` + `reWriteBatchedInserts=true`) sehingga proses load ke Aiven berjalan cepat.
+5. Ambil **screenshot** canvas `00_master_dw_etl.kjb` serta transformasi kunci (`03_load_dim_location.ktr`, `05_load_dim_country_lpi.ktr`, `06_load_fact_order_shipment.ktr`) untuk **Bab 5 Laporan**.
+6. Verifikasi otomatis hasil load Data Warehouse di Aiven:
    ```bash
    python3 run.py dwbi:test:dw
    ```

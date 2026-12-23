@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Utilitas koneksi PostgreSQL fleksibel (Docker maupun Non-Docker / Cloud).
+Utilitas koneksi PostgreSQL fleksibel (Aiven Cloud, PostgreSQL lokal, maupun Docker).
 Mendukung mode:
 - auto   : gunakan psycopg2/TCP jika DW_PASSWORD diset valid, jika tidak fallback ke
            Docker container (DW_DOCKER_CONTAINER) atau psql lokal.
-- tcp    : koneksi langsung ke PostgreSQL (lokal/cloud/Docker via port TCP).
+- tcp    : koneksi langsung ke PostgreSQL (Aiven Cloud/lokal/Docker via port TCP + SSL).
 - docker : eksekusi psql melalui container Docker (default: postgres-db).
 """
 
@@ -16,6 +16,8 @@ import subprocess
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+
+CLOUD_SSL_SUFFIXES = (".aivencloud.com", ".neon.tech", ".supabase.co")
 
 
 def load_env_file() -> dict[str, str]:
@@ -35,14 +37,17 @@ def load_env_file() -> dict[str, str]:
 
 def get_db_config() -> dict[str, str]:
     env = load_env_file()
+    host = env.get("DW_HOST", "localhost")
+    default_ssl = "require" if host.endswith(CLOUD_SSL_SUFFIXES) else "prefer"
     return {
         "mode": env.get("DW_CONNECTION_MODE", "auto").lower(),
-        "host": env.get("DW_HOST", "localhost"),
+        "host": host,
         "port": env.get("DW_PORT", "5432"),
         "db": env.get("DW_DB", "dwbi_logistics"),
         "schema": env.get("DW_SCHEMA", "dw_logistics"),
         "user": env.get("DW_USER", "admin"),
         "password": env.get("DW_PASSWORD", ""),
+        "sslmode": env.get("DW_SSLMODE", default_ssl),
         "container": env.get("DW_DOCKER_CONTAINER", "postgres-db"),
     }
 
@@ -83,7 +88,7 @@ def resolve_connection_mode(cfg: dict[str, str] | None = None) -> str:
         return "psql"
     raise RuntimeError(
         "Tidak ditemukan jalur koneksi PostgreSQL aktif. "
-        "Jalankan container Docker PostgreSQL, atau isi .env dan install psycopg2/psql."
+        "Isi .env (Aiven Cloud / PostgreSQL lokal) lalu install psycopg2/psql, atau jalankan container Docker."
     )
 
 
@@ -110,6 +115,7 @@ def run_sql_query(sql: str, db: str | None = None) -> str:
             dbname=target_db,
             user=cfg["user"],
             password=cfg["password"],
+            sslmode=cfg["sslmode"],
         )
         conn.autocommit = True
         try:
@@ -126,6 +132,8 @@ def run_sql_query(sql: str, db: str | None = None) -> str:
     env = os.environ.copy()
     if cfg["password"]:
         env["PGPASSWORD"] = cfg["password"]
+    if cfg["sslmode"]:
+        env["PGSSLMODE"] = cfg["sslmode"]
     res = subprocess.run(
         [
             "psql",
@@ -167,6 +175,7 @@ def execute_sql_file(sql_path: Path, db: str | None = None) -> None:
             dbname=target_db,
             user=cfg["user"],
             password=cfg["password"],
+            sslmode=cfg["sslmode"],
         )
         conn.autocommit = True
         try:
@@ -179,6 +188,8 @@ def execute_sql_file(sql_path: Path, db: str | None = None) -> None:
     env = os.environ.copy()
     if cfg["password"]:
         env["PGPASSWORD"] = cfg["password"]
+    if cfg["sslmode"]:
+        env["PGSSLMODE"] = cfg["sslmode"]
     subprocess.run(
         [
             "psql",
@@ -194,10 +205,27 @@ def execute_sql_file(sql_path: Path, db: str | None = None) -> None:
     )
 
 
+def ping_database() -> str:
+    """Cek konektivitas PostgreSQL tanpa hardcode database 'postgres' (kompatibel Aiven defaultdb)."""
+    cfg = get_db_config()
+    try:
+        return run_sql_query("SELECT version();", db=cfg["db"])
+    except Exception:
+        if cfg["db"] != "postgres":
+            return run_sql_query("SELECT version();", db="postgres")
+        raise
+
+
 def ensure_database_exists() -> bool:
     """Pastikan database DW_DB ada. Mengembalikan True jika baru dibuat."""
     cfg = get_db_config()
     db_name = cfg["db"]
+    try:
+        if run_sql_query("SELECT 1;", db=db_name) == "1":
+            return False
+    except Exception:
+        pass
+
     exists = run_sql_query(
         f"SELECT 1 FROM pg_database WHERE datname = '{db_name}';",
         db="postgres",

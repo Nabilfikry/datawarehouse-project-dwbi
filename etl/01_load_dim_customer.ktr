@@ -8,11 +8,12 @@
     <trans_type>Normal</trans_type>
     <directory>/</directory>
     <parameters>
-      <parameter><name>DW_HOST</name><default_value>localhost</default_value><description>PostgreSQL host</description></parameter>
-      <parameter><name>DW_PORT</name><default_value>5432</default_value><description>PostgreSQL port</description></parameter>
-      <parameter><name>DW_DB</name><default_value>dwbi_logistics</default_value><description>PostgreSQL database</description></parameter>
-      <parameter><name>DW_USER</name><default_value>admin</default_value><description>PostgreSQL username</description></parameter>
-      <parameter><name>DW_PASSWORD</name><default_value/><description>PostgreSQL password</description></parameter>
+      <parameter><name>DW_HOST</name><default_value>dwbi-service-dwbi-project.i.aivencloud.com</default_value><description>PostgreSQL host (Aiven Cloud)</description></parameter>
+      <parameter><name>DW_PORT</name><default_value>13790</default_value><description>PostgreSQL port (Aiven Cloud)</description></parameter>
+      <parameter><name>DW_DB</name><default_value>defaultdb</default_value><description>PostgreSQL database (Aiven defaultdb)</description></parameter>
+      <parameter><name>DW_USER</name><default_value>avnadmin</default_value><description>PostgreSQL username</description></parameter>
+      <parameter><name>DW_PASSWORD</name><default_value/><description>PostgreSQL password (isi saat Run / F9)</description></parameter>
+      <parameter><name>DW_SSLMODE</name><default_value>require</default_value><description>PostgreSQL SSL mode (require untuk Aiven Cloud)</description></parameter>
     </parameters>
     <log>
       <trans-log-table><connection/><schema/><table/><size_limit_lines/><interval/><timeout_days/></trans-log-table>
@@ -54,6 +55,8 @@
     <data_tablespace/>
     <index_tablespace/>
     <attributes>
+      <attribute><code>EXTRA_OPTION_POSTGRESQL.reWriteBatchedInserts</code><attribute>true</attribute></attribute>
+      <attribute><code>EXTRA_OPTION_POSTGRESQL.sslmode</code><attribute>${DW_SSLMODE}</attribute></attribute>
       <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
       <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
       <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
@@ -69,7 +72,9 @@
     <hop><from>Select Customer Fields</from><to>Sort by customer_id</to><enabled>Y</enabled></hop>
     <hop><from>Sort by customer_id</from><to>Unique Customer Id</to><enabled>Y</enabled></hop>
     <hop><from>Unique Customer Id</from><to>Cleanse Customer Attributes</to><enabled>Y</enabled></hop>
-    <hop><from>Cleanse Customer Attributes</from><to>Insert / Update dim_customer</to><enabled>Y</enabled></hop>
+    <hop><from>Cleanse Customer Attributes</from><to>Lookup Existing Customer</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup Existing Customer</from><to>Filter New Customers</to><enabled>Y</enabled></hop>
+    <hop><from>Filter New Customers</from><to>Table Output - dim_customer</to><enabled>Y</enabled></hop>
   </order>
   <step>
     <name>CSV Input - DataCo</name>
@@ -221,36 +226,95 @@ var customer_state_clean = (customer_state == null) ? "" : trim(String(customer_
     <GUI><xloc>752</xloc><yloc>112</yloc><draw>Y</draw></GUI>
   </step>
   <step>
-    <name>Insert / Update dim_customer</name>
-    <type>InsertUpdate</type>
+    <name>Lookup Existing Customer</name>
+    <type>DBLookup</type>
     <description/>
     <distribute>Y</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
     <connection>DW_POSTGRES</connection>
-    <commit>1000</commit>
-    <update_bypassed>N</update_bypassed>
+    <cache>Y</cache>
+    <cache_load_all>Y</cache_load_all>
+    <cache_size>0</cache_size>
     <lookup>
       <schema>dw_logistics</schema>
       <table>dim_customer</table>
+      <orderby/>
+      <fail_on_multiple>N</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
       <key>
         <name>customer_id</name>
         <field>customer_id</field>
         <condition>=</condition>
         <name2/>
       </key>
-      <value><name>customer_id</name><rename>customer_id</rename><update>N</update></value>
-      <value><name>customer_full_name</name><rename>customer_full_name</rename><update>Y</update></value>
-      <value><name>customer_segment</name><rename>customer_segment</rename><update>Y</update></value>
-      <value><name>customer_city</name><rename>customer_city_clean</rename><update>Y</update></value>
-      <value><name>customer_state</name><rename>customer_state_clean</rename><update>Y</update></value>
-      <value><name>customer_country</name><rename>customer_country</rename><update>Y</update></value>
-      <value><name>customer_zipcode</name><rename>customer_zipcode</rename><update>Y</update></value>
-      <value><name>customer_latitude</name><rename>customer_latitude</rename><update>Y</update></value>
-      <value><name>customer_longitude</name><rename>customer_longitude</rename><update>Y</update></value>
+      <value>
+        <name>customer_sk</name>
+        <rename>existing_customer_sk</rename>
+        <default/>
+        <type>Integer</type>
+      </value>
     </lookup>
-    <GUI><xloc>944</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+    <GUI><xloc>928</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Filter New Customers</name>
+    <type>FilterRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <send_true_to>Table Output - dim_customer</send_true_to>
+    <send_false_to/>
+    <compare>
+      <condition>
+        <negated>N</negated>
+        <leftvalue>existing_customer_sk</leftvalue>
+        <function>IS NULL</function>
+        <rightvalue/>
+      </condition>
+    </compare>
+    <GUI><xloc>1104</xloc><yloc>112</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Table Output - dim_customer</name>
+    <type>TableOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_POSTGRES</connection>
+    <schema>dw_logistics</schema>
+    <table>dim_customer</table>
+    <commit>5000</commit>
+    <truncate>N</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>Y</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_field/>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_field/>
+    <tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys>
+    <return_field/>
+    <fields>
+      <field><column_name>customer_id</column_name><stream_name>customer_id</stream_name></field>
+      <field><column_name>customer_full_name</column_name><stream_name>customer_full_name</stream_name></field>
+      <field><column_name>customer_segment</column_name><stream_name>customer_segment</stream_name></field>
+      <field><column_name>customer_city</column_name><stream_name>customer_city_clean</stream_name></field>
+      <field><column_name>customer_state</column_name><stream_name>customer_state_clean</stream_name></field>
+      <field><column_name>customer_country</column_name><stream_name>customer_country</stream_name></field>
+      <field><column_name>customer_zipcode</column_name><stream_name>customer_zipcode</stream_name></field>
+      <field><column_name>customer_latitude</column_name><stream_name>customer_latitude</stream_name></field>
+      <field><column_name>customer_longitude</column_name><stream_name>customer_longitude</stream_name></field>
+    </fields>
+    <GUI><xloc>1280</xloc><yloc>112</yloc><draw>Y</draw></GUI>
   </step>
   <step_error_handling/>
   <slave-step-copy-partition-distribution/>
